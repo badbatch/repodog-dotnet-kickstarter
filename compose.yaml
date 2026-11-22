@@ -6,6 +6,7 @@ services:
       ConnectionStrings__ApplicationDb: Server=db,1433;Database=ApplicationDb;User Id=sa;Password=${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env};Encrypt=True;TrustServerCertificate=True
       BootstrapUser__Email: ${BOOTSTRAP_USER_EMAIL:-}
       BootstrapUser__Password: ${BOOTSTRAP_USER_PASSWORD:-}
+      AccountRecovery__PasswordResetUrl: ${ACCOUNT_RECOVERY_PASSWORD_RESET_URL:-http://localhost:3000/reset-password}
       Email__Host: mailpit
       Email__Port: 1025
       Observability__OtlpEndpoint: ${OTLP_ENDPOINT:-}
@@ -35,6 +36,7 @@ services:
 
   mailpit:
     image: axllent/mailpit:v1.27.8
+    command: ["--quiet"]
     ports:
       - "127.0.0.1:1025:1025"
       - "127.0.0.1:8025:8025"
@@ -67,6 +69,7 @@ services:
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_LOG_LEVEL: warn
       GF_USERS_ALLOW_SIGN_UP: "false"
     ports:
       - "127.0.0.1:3001:3000"

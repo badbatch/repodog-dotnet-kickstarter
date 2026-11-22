@@ -98,7 +98,7 @@ Register and sign in separately. In Swagger, call login, copy the access token i
 
 Token creation and validation use the Identity bearer handler; application handlers use `IIdentityRepository` to work with identities. Refresh validates the security stamp and builds a new principal. Roles in existing access tokens are snapshots: editing an account's role does not immediately revoke already-issued tokens. There is no separate bearer-token revocation endpoint. Preserve Data Protection keys when deployment instances must continue accepting the same protected tokens.
 
-Password-reset tokens expire after one hour. `AccountRecovery:PasswordResetUrl` controls the frontend link in the email. SMTP settings live under `Email`: host, port, TLS, credentials and sender identity. Local Compose captures emails in Mailpit. The API provides recovery endpoints and email delivery; implementing a reset-password page belongs to the consuming frontend.
+Password-reset tokens expire after one hour. In Compose, set `ACCOUNT_RECOVERY_PASSWORD_RESET_URL` in `.env` to your frontend reset page. The default is `http://localhost:3000/reset-password`. `AccountRecovery:PasswordResetUrl` controls the frontend link in the email. SMTP settings live under `Email`: host, port, TLS, credentials and sender identity. Local Compose captures emails in Mailpit. The API provides recovery endpoints and email delivery; implementing a reset-password page belongs to the consuming frontend.
 
 ## Roles and authorization policies
 
@@ -191,6 +191,8 @@ Serilog reads configured levels, enriches from log context, writes to the consol
 
 Identifiers are bounded and checked before entering the log scope. Add useful route keys through `RequestLogging:RouteValueProperties`. `Feature` is a log label, not a feature-management toggle.
 
+The API logs at warning level by default and keeps informational logs from application namespaces. Loki, Grafana and the OpenTelemetry Collector log warnings and errors, and Mailpit logs errors only.
+
 Console logging is enabled without any additional services. For a searchable local log history, the optional Compose `observability` profile adds:
 
 - **OpenTelemetry collector**: receives API logs over OTLP and forwards them to Loki.
@@ -224,6 +226,10 @@ Set the frontend's `KICKSTARTER_SERVER__API__BASE_URL` to the reachable API addr
 After changing a backend contract, export `/openapi/v1.json` into the frontend's root `openapi.json` and run `pnpm generate` there. For policy changes, keep the API policy definition, current-user policy allowlist and frontend policy constant aligned. The API is the authority for access; UI/BFF checks provide earlier feedback and do not replace backend enforcement.
 
 The BFF sends request and correlation IDs for structured logging. A session correlation ID groups activity while each browser request has its own request ID. A refreshed API identity also updates frontend roles/policies through `/users/me`.
+
+## Stubbing downstream HTTP services
+
+Add `IClassFixture<DownstreamServiceFixture>` to an integration test class and inject the fixture through its constructor. Point the downstream client at the fixture’s `BaseAddress`, call `ResetAsync` before arranging each test, and use `StubAsync` to register a method, path, status code and optional JSON response. The fixture starts its own WireMock container through Docker.
 
 ## GitHub Actions
 

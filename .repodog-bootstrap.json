@@ -89,6 +89,7 @@
     "tests/Kickstarter.TestCommon/Faker/Builders/Dto/FakeRegisterRequest.cs",
     "tests/Kickstarter.TestCommon/Faker/Builders/Dto/FakeUserResponse.cs",
     "tests/Kickstarter.TestCommon/Faker/Builders/Entity/FakeApplicationUser.cs",
+    "tests/Kickstarter.TestCommon/Fixtures/DownstreamServiceFixture.cs",
     "tests/Kickstarter.TestCommon/Fixtures/SqlServerFixture.cs",
     "tests/Kickstarter.TestCommon/Kickstarter.TestCommon.csproj",
     "tests/Kickstarter.TestCommon/TestTime.cs",

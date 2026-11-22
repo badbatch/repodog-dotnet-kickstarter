@@ -10,6 +10,7 @@
         <PackageReference Include="Bogus" />
         <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
         <PackageReference Include="Testcontainers.MsSql" />
+        <PackageReference Include="WireMock.Net.Testcontainers" />
         <PackageReference Include="xunit.v3.extensibility.core" />
     </ItemGroup>
 
