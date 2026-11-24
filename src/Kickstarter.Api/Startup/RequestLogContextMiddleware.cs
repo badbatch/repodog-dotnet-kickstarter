@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.Extensions.Options;
 
 namespace Kickstarter.Api.Startup;
@@ -55,6 +56,18 @@ public sealed class RequestLogContextMiddleware(
 
         using (logger.BeginScope(scopeProperties))
         {
+            var action = context.GetEndpoint()?.Metadata.GetMetadata<ControllerActionDescriptor>();
+
+            if (action is not null)
+            {
+                logger.LogInformation(
+                    "Received {HttpMethod} request for {ControllerName}.{ActionName}",
+                    context.Request.Method,
+                    action.ControllerName,
+                    action.ActionName
+                );
+            }
+
             await next(context);
         }
     }

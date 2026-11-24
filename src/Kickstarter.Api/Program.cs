@@ -6,6 +6,7 @@ using Asp.Versioning.ApiExplorer;
 using FluentValidation;
 using Kickstarter.Api.Authorization;
 using Kickstarter.Api.Startup;
+using Kickstarter.Application.Behaviors;
 using Kickstarter.Application.Features.Users.Commands;
 using Kickstarter.Application.Repositories;
 using Kickstarter.Application.Users;
@@ -92,7 +93,11 @@ builder.Services.AddSerilog(
 
 builder.Services.Configure<RequestLogContextOptions>(builder.Configuration.GetSection("RequestLogging"));
 
-builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(RegisterUserCommand).Assembly));
+builder.Services.AddMediatR(options =>
+{
+    options.RegisterServicesFromAssembly(typeof(RegisterUserCommand).Assembly);
+    options.AddOpenBehavior(typeof(RequestLoggingBehavior<,>));
+});
 
 builder.Services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
 
