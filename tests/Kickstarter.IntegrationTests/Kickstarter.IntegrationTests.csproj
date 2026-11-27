@@ -24,5 +24,6 @@
     <ItemGroup>
         <ProjectReference Include="../Kickstarter.TestCommon/Kickstarter.TestCommon.csproj" />
         <ProjectReference Include="../../src/Kickstarter.Api/Kickstarter.Api.csproj" />
+        <ProjectReference Include="../../src/Simulation/Simulation.csproj" />
     </ItemGroup>
 </Project>

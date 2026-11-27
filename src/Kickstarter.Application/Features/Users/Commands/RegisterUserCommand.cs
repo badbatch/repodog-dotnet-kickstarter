@@ -4,5 +4,10 @@ using MediatR;
 
 namespace Kickstarter.Application.Features.Users.Commands;
 
-public sealed record RegisterUserCommand(string Email, string Password, string? UserName)
-    : IRequest<ServiceResult<UserResponse>>;
+public sealed record RegisterUserCommand(
+    string Email,
+    string Password,
+    string? UserName,
+    string? FirstName = null,
+    string? LastName = null
+) : IRequest<ServiceResult<UserResponse>>;

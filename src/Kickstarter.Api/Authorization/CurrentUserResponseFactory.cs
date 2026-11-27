@@ -26,6 +26,14 @@ public sealed class CurrentUserResponseFactory(IAuthorizationService authorizati
             }
         }
 
-        return new CurrentUserResponse(user.Id, user.UserName, user.Email, roles, policies);
+        return new CurrentUserResponse(
+            user.Id,
+            user.UserName,
+            user.Email,
+            roles,
+            policies,
+            user.FirstName,
+            user.LastName
+        );
     }
 }

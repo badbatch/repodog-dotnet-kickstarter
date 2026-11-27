@@ -9,7 +9,7 @@ public static class UserMappings
     {
         public UserResponse ToResponse()
         {
-            return new UserResponse(user.Id, user.UserName, user.Email);
+            return new UserResponse(user.Id, user.UserName, user.Email, user.FirstName, user.LastName);
         }
     }
 }

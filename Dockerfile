@@ -12,6 +12,9 @@ COPY ["src/Kickstarter.Infrastructure/Kickstarter.Infrastructure.csproj", "src/K
 COPY ["tests/Kickstarter.IntegrationTests/Kickstarter.IntegrationTests.csproj", "tests/Kickstarter.IntegrationTests/"]
 COPY ["tests/Kickstarter.TestCommon/Kickstarter.TestCommon.csproj", "tests/Kickstarter.TestCommon/"]
 
+COPY ["src/Simulation/Simulation.csproj", "src/Simulation/"]
+COPY ["samples/Simulation.Example/Simulation.Example.csproj", "samples/Simulation.Example/"]
+
 RUN dotnet restore "Kickstarter.sln"
 
 COPY . .

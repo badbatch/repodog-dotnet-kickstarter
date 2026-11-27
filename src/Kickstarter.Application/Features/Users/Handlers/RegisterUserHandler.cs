@@ -22,6 +22,8 @@ public sealed class RegisterUserHandler(IIdentityRepository identityRepository, 
         {
             UserName = string.IsNullOrWhiteSpace(request.UserName) ? email : request.UserName.Trim(),
             Email = email,
+            FirstName = string.IsNullOrWhiteSpace(request.FirstName) ? null : request.FirstName.Trim(),
+            LastName = string.IsNullOrWhiteSpace(request.LastName) ? null : request.LastName.Trim(),
         };
 
         var errors = await identityRepository.CreateUserAsync(user, request.Password);

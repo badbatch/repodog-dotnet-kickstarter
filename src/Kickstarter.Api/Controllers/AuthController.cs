@@ -32,7 +32,13 @@ public sealed class AuthController(
         }
 
         var result = await mediator.Send(
-            new RegisterUserCommand(request.Email, request.Password, request.UserName),
+            new RegisterUserCommand(
+                request.Email,
+                request.Password,
+                request.UserName,
+                request.FirstName,
+                request.LastName
+            ),
             cancellationToken
         );
 

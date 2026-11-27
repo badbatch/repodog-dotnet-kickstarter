@@ -21,14 +21,25 @@ public sealed class IdentityAndHealthIntegrationTests(SqlServerFixture fixture, 
         builder.WithIntegrationTestAuthentication();
     }
 
-    [Fact]
-    public async Task GivenValidRegistration_WhenRegistered_ThenCreateUser()
+    [Theory]
+    [InlineData(" Ada ", " Lovelace ", "Ada", "Lovelace")]
+    [InlineData(null, " ", null, null)]
+    public async Task GivenValidRegistration_WhenRegistered_ThenCreateUser(
+        string? firstName,
+        string? lastName,
+        string? expectedFirstName,
+        string? expectedLastName
+    )
     {
         // Arrange
         var request = new FakeRegisterRequest()
             .WithEmail($"new-{Guid.NewGuid():N}@example.test")
             .WithPassword(RegisterPassword)
-            .Generate();
+            .Generate() with
+        {
+            FirstName = firstName,
+            LastName = lastName,
+        };
 
         // Act
         using var response = await TestClient.PostAsJsonWithDefaultsAsync(
@@ -39,12 +50,19 @@ public sealed class IdentityAndHealthIntegrationTests(SqlServerFixture fixture, 
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var registeredUser = await ReadFromJsonAsync<JsonElement>(response);
+        registeredUser.GetProperty("firstName").GetString().ShouldBe(expectedFirstName);
+        registeredUser.GetProperty("lastName").GetString().ShouldBe(expectedLastName);
 
         await InspectDbContextAsync(async db =>
         {
-            (
-                await db.Users.AnyAsync(user => user.Email == request.Email, TestContext.Current.CancellationToken)
-            ).ShouldBeTrue();
+            var user = await db.Users.SingleAsync(
+                user => user.Email == request.Email,
+                TestContext.Current.CancellationToken
+            );
+
+            user.FirstName.ShouldBe(expectedFirstName);
+            user.LastName.ShouldBe(expectedLastName);
         });
     }
 
@@ -155,13 +173,15 @@ public sealed class IdentityAndHealthIntegrationTests(SqlServerFixture fixture, 
         // Arrange
         await SetupDbContextAsync(db =>
         {
-            db.Users.Add(
-                new FakeApplicationUser()
-                    .WithId(UserId)
-                    .WithUserName(UserId.ToString())
-                    .WithEmail("integration@example.test")
-                    .Generate()
-            );
+            var customer = new FakeApplicationUser()
+                .WithId(UserId)
+                .WithUserName(UserId.ToString())
+                .WithEmail("integration@example.test")
+                .Generate();
+
+            customer.FirstName = "Ada";
+            customer.LastName = "Lovelace";
+            db.Users.Add(customer);
 
             return db.SaveChangesAsync(TestContext.Current.CancellationToken);
         });
@@ -173,6 +193,8 @@ public sealed class IdentityAndHealthIntegrationTests(SqlServerFixture fixture, 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         user.GetProperty("id").GetGuid().ShouldBe(UserId);
+        user.GetProperty("firstName").GetString().ShouldBe("Ada");
+        user.GetProperty("lastName").GetString().ShouldBe("Lovelace");
     }
 
     [Fact]

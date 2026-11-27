@@ -111,6 +111,8 @@ Use `[Authorize]` for authentication and `[Authorize(Policy = AuthorizationPolic
 
 `CurrentUserResponseFactory` evaluates the explicit `CurrentUserPolicies` allowlist with `IAuthorizationService`. `/users/me` returns `id`, `userName`, `email`, `roles` and satisfied `policies`. Only put resource-independent policies in that allowlist; resource-specific authorization still belongs on the operation being performed.
 
+Registration accepts optional `firstName` and `lastName` fields. The API returns these fields on registration and in the current-user response.
+
 The startup bootstrapper ensures the `ExampleUser` role exists. When both `BootstrapUser:Email` and `BootstrapUser:Password` are configured, it creates the account if needed and assigns that role. Compose maps `BOOTSTRAP_USER_EMAIL` / `BOOTSTRAP_USER_PASSWORD` into those settings. Public registration never grants the role, and leaving both bootstrap values blank creates no example account.
 
 ## Feature management
@@ -157,7 +159,7 @@ FluentValidation validators are discovered from the Application assembly. Contro
 
 `ApplicationDbContext` extends Identity's EF Core context for the application user, GUID keys and Identity roles. SQL Server is configured through `ConnectionStrings:ApplicationDb`. Add entities and EF configuration in the appropriate Domain/Infrastructure locations and register new repository implementations through dependency injection.
 
-Startup currently calls `EnsureCreatedAsync` to initialize an empty database. It does not apply schema migrations to an existing database. Introduce an EF migrations/baseline workflow and change startup initialization before evolving a persisted deployment's schema.
+Startup currently calls `EnsureCreatedAsync` to initialize an empty database. It does not apply schema migrations to an existing database. Existing Identity databases need nullable `FirstName` and `LastName` columns on `AspNetUsers` before running this version. Introduce an EF migrations/baseline workflow and change startup initialization before evolving a persisted deployment's schema.
 
 Configuration uses standard ASP.NET Core sources, including `appsettings.json`, environment-specific settings and environment overrides. Double underscores express nesting:
 
@@ -177,6 +179,17 @@ API controllers use explicit URL-segment versioning under `/api/v1/...`; no unve
 DTOs and typed controller results describe the contract. JSON enums are serialized as camelCase strings rather than numeric values. Validation/application results are mapped by the API base controller. The exception middleware also maps missing resources to 404, argument errors to 400 and invalid-operation/database conflicts to 409; database conflicts return a generic message.
 
 `GET /health` is a process check and `GET /health/database` tests database connectivity. These routes are version-neutral and outside the versioned Swagger document.
+
+## Simulation
+
+[Simulation](src/Simulation) runs typed journeys built from dependency-injected operations. Journeys can publish results for later journeys, use a seeded random source, and repeat with a zero-based attempt index. Use the manual clock when scenario operations need to advance business time.
+
+Run the [in-memory example](samples/Simulation.Example/Program.cs) or the database-free engine tests.
+
+```sh
+dotnet run --project samples/Simulation.Example
+dotnet test tests/Kickstarter.IntegrationTests --filter FullyQualifiedName~SimulationExecutionTests
+```
 
 ## Logging and observability
 
