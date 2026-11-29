@@ -14,6 +14,6 @@ public sealed class RequestLoggingBehavior<TRequest, TResponse>(
     )
     {
         logger.LogInformation("Starting MediatR handler for {RequestType}", typeof(TRequest).Name);
-        return next();
+        return next(cancellationToken);
     }
 }

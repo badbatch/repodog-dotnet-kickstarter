@@ -7,6 +7,8 @@ namespace Kickstarter.IntegrationTests;
 
 public sealed class SimulationExecutionTests
 {
+    private static readonly int[] ExpectedPublishedAttemptIndexes = [1, 2, 1];
+
     [Theory]
     [InlineData(SimulationFailureMode.FailFast, 1)]
     [InlineData(SimulationFailureMode.Continue, 3)]
@@ -63,7 +65,7 @@ public sealed class SimulationExecutionTests
             run.Failed.ShouldBe(2);
             run.Journeys.SelectMany(journey => journey.Published)
                 .Select(value => (int)value.Value)
-                .ShouldBe(new[] { 1, 2, 1 });
+                .ShouldBe(ExpectedPublishedAttemptIndexes);
         }
     }
 

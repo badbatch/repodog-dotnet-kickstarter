@@ -2,19 +2,27 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Simulation;
 
-await using var provider = new ServiceCollection().AddScoped<GenerateReadingOperation>().BuildServiceProvider();
+namespace SimulationExample;
 
-var plan = new SimulationBuilder("Generate sample readings")
-    .WithSeed(42)
-    .Run<GenerateReadingJourney, Unit, SampleReading>(3, publish: true)
-    .Build();
+internal static class Program
+{
+    private static async Task<int> Main()
+    {
+        await using var provider = new ServiceCollection().AddScoped<GenerateReadingOperation>().BuildServiceProvider();
 
-var executor = new SimulationExecutor(provider.GetRequiredService<IServiceScopeFactory>());
-var result = await executor.ExecuteAsync(plan);
-var readings = result.Journeys.SelectMany(journey => journey.Published).Select(output => output.Value);
-Console.WriteLine(JsonSerializer.Serialize(readings));
+        var plan = new SimulationBuilder("Generate sample readings")
+            .WithSeed(42)
+            .Run<GenerateReadingJourney, Unit, SampleReading>(3, publish: true)
+            .Build();
 
-return result.Status == SimulationStatus.Succeeded ? 0 : 1;
+        var executor = new SimulationExecutor(provider.GetRequiredService<IServiceScopeFactory>());
+        var result = await executor.ExecuteAsync(plan);
+        var readings = result.Journeys.SelectMany(journey => journey.Published).Select(output => output.Value);
+        Console.WriteLine(JsonSerializer.Serialize(readings));
+
+        return result.Status == SimulationStatus.Succeeded ? 0 : 1;
+    }
+}
 
 internal sealed record SampleReading(int Number, int Value);
 
