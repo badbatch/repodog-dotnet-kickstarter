@@ -17,6 +17,12 @@
 - Avoid unrelated formatting changes and follow the repository's configured CSharpier and EditorConfig conventions.
 - Run builds and relevant tests after modifications. Report commands that could not be executed and never claim validation succeeded unless those commands actually succeeded.
 
+## Mapping conventions
+
+- Use `entity.ToResponse()` to create a response DTO from an entity.
+- Use `request.ToEntity()` to create a new entity from a request.
+- Use `entity.UpdateFrom(request)` to copy request values into an existing entity instance. Define it as an application-layer extension on the entity when it takes an application request type.
+
 ## Git changes
 
 Do not create commits or push changes without explicit user approval.

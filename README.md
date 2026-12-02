@@ -180,6 +180,25 @@ DTOs and typed controller results describe the contract. JSON enums are serializ
 
 `GET /health` is a process check and `GET /health/database` tests database connectivity. These routes are version-neutral and outside the versioned Swagger document.
 
+## Image upload example
+
+The optional [image upload sample](samples/ImageUpload.Example) runs a separate local API. It validates multipart JPEG, PNG and WebP uploads up to 5 MiB and 40 megapixels, saves files in a private Azurite container, and generates WebP thumbnails with Magick.NET. Thumbnails fit within 320 × 320 pixels without enlarging smaller images.
+
+From the repository root, start Azurite and the sample:
+
+```sh
+docker compose -f samples/ImageUpload.Example/compose.yaml up -d
+dotnet run --project samples/ImageUpload.Example -- --urls http://127.0.0.1:5080
+```
+
+Upload an image from another terminal:
+
+```sh
+curl --fail-with-body -F 'file=@photo.jpg;type=image/jpeg' http://127.0.0.1:5080/images
+```
+
+The response gives you `imageUrl` and `thumbnailUrl`. GET either path against the sample API address or use it in an image tag. The sample is for local development and accepts loopback requests. Add authentication and authorization before exposing upload or retrieval in a deployed application.
+
 ## Simulation
 
 [Simulation](src/Simulation) runs typed journeys built from dependency-injected operations. Journeys can publish results for later journeys, use a seeded random source, and repeat with a zero-based attempt index. Use the manual clock when scenario operations need to advance business time.
