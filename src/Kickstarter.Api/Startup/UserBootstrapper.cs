@@ -1,3 +1,4 @@
+using Kickstarter.Api.Authorization;
 using Kickstarter.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
 
@@ -10,11 +11,15 @@ public static class UserBootstrapper
     public static async Task EnsureUserAsync(IServiceProvider services, IConfiguration configuration)
     {
         var roleManager = services.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+        string[] bootstrapRoles = [ExampleRole, AuthorizationPolicies.CustomerMessageAdminRole];
 
-        if (!await roleManager.RoleExistsAsync(ExampleRole))
+        foreach (var role in bootstrapRoles)
         {
-            var roleResult = await roleManager.CreateAsync(new IdentityRole<Guid>(ExampleRole));
-            EnsureSucceeded(roleResult, "creating the ExampleUser role");
+            if (!await roleManager.RoleExistsAsync(role))
+            {
+                var roleResult = await roleManager.CreateAsync(new IdentityRole<Guid>(role));
+                EnsureSucceeded(roleResult, $"creating the {role} role");
+            }
         }
 
         var email = configuration["BootstrapUser:Email"]?.Trim();
@@ -48,10 +53,13 @@ public static class UserBootstrapper
             EnsureSucceeded(userResult, "creating the bootstrap example user");
         }
 
-        if (!await userManager.IsInRoleAsync(user, ExampleRole))
+        foreach (var role in bootstrapRoles)
         {
-            var roleResult = await userManager.AddToRoleAsync(user, ExampleRole);
-            EnsureSucceeded(roleResult, "assigning the ExampleUser role to the bootstrap example user");
+            if (!await userManager.IsInRoleAsync(user, role))
+            {
+                var roleResult = await userManager.AddToRoleAsync(user, role);
+                EnsureSucceeded(roleResult, $"assigning the {role} role to the bootstrap example user");
+            }
         }
     }
 

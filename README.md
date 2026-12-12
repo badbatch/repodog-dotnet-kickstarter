@@ -155,11 +155,19 @@ Handlers perform application work through interfaces implemented by Infrastructu
 
 FluentValidation validators are discovered from the Application assembly. Controllers explicitly call `ValidateAsync` before sending requests through MediatR. Validation is not an automatically installed mediator pipeline, so adding a validator alone does not execute it for a new endpoint. Add the validator dependency and validation call, then write integration cases for invalid input and expected HTTP results.
 
+## Customer messaging
+
+Signed-in users can submit contact messages to `POST /api/v1/messages/contact` and bug reports to `POST /api/v1/messages/bug-reports`. Both endpoints accept `email`, `subject`, and `body` and return a receipt ID. The API stores messages in SQL Server.
+
+The frontend or BFF can include an optional `metadata` object with `requestId` and `correlationId`. Both are optional strings of up to 256 characters. The API returns these diagnostic IDs in the admin listing and uses the authenticated identity for the customer ID.
+
+Users with the `Admin` role can read messages newest first at `GET /api/v1/admin/messages?page=1&pageSize=25`. The configured bootstrap account receives this role at startup.
+
 ## Persistence and configuration
 
 `ApplicationDbContext` extends Identity's EF Core context for the application user, GUID keys and Identity roles. SQL Server is configured through `ConnectionStrings:ApplicationDb`. Add entities and EF configuration in the appropriate Domain/Infrastructure locations and register new repository implementations through dependency injection.
 
-Startup currently calls `EnsureCreatedAsync` to initialize an empty database. It does not apply schema migrations to an existing database. Existing Identity databases need nullable `FirstName` and `LastName` columns on `AspNetUsers` before running this version. Introduce an EF migrations/baseline workflow and change startup initialization before evolving a persisted deployment's schema.
+Startup currently calls `EnsureCreatedAsync` to initialize an empty database. It does not apply schema migrations to an existing database. Existing databases also need the `CustomerMessages` table, including nullable `RequestId` and `CorrelationId` columns, before the messaging endpoints can be used. Existing Identity databases need nullable `FirstName` and `LastName` columns on `AspNetUsers` before running this version. Introduce an EF migrations/baseline workflow and change startup initialization before evolving a persisted deployment's schema.
 
 Configuration uses standard ASP.NET Core sources, including `appsettings.json`, environment-specific settings and environment overrides. Double underscores express nesting:
 

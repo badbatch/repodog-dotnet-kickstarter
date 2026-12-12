@@ -4,6 +4,8 @@ namespace Kickstarter.Api.Authorization;
 
 public static class AuthorizationPolicies
 {
+    public const string CustomerMessageAdminRole = "Admin";
+
     public const string ExampleAccess = "ExampleAccess";
 
     // Only resource-independent policies may be exposed in the current-user response.

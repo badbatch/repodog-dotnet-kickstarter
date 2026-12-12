@@ -13,6 +13,7 @@ using Kickstarter.Application.Users;
 using Kickstarter.Application.Validation.Users;
 using Kickstarter.Domain.Entities;
 using Kickstarter.Infrastructure.Data;
+using Kickstarter.Infrastructure.Data.Repositories;
 using Kickstarter.Infrastructure.Users;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
@@ -143,6 +144,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 );
 
 builder.Services.AddScoped<IApplicationUnitOfWork, ApplicationUnitOfWork>();
+builder.Services.AddScoped<ICustomerMessageRepository, CustomerMessageRepository>();
 builder.Services.AddScoped<IIdentityRepository, IdentityRepository>();
 builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 var app = builder.Build();
