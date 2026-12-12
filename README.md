@@ -188,6 +188,20 @@ DTOs and typed controller results describe the contract. JSON enums are serializ
 
 `GET /health` is a process check and `GET /health/database` tests database connectivity. These routes are version-neutral and outside the versioned Swagger document.
 
+
+## Integration test API client
+
+Derive from `BaseTest<TClient>` and pass a factory such as `static client => new KickstarterApiClient(client)`. The fixture creates `Api` on first use and reuses it for that test instance. Both `Api` and `TestClient` use the same in-process server. Use `TestClient` for assertions on HTTP status codes, headers, or problem details.
+
+After changing the API contract, start the Development API and regenerate the versioned C# client with the pinned [NSwag CLI](https://github.com/RicoSuter/NSwag/wiki/CommandLine).
+
+```bash
+dotnet tool restore
+bash tests/Kickstarter.IntegrationTests/ApiClient/generate.sh
+```
+
+The script defaults to `http://localhost:8080/openapi/v1.json` and accepts another URL or a saved OpenAPI document as its first argument. Test builds compile the generated source directly.
+
 ## Image upload example
 
 The optional [image upload sample](samples/ImageUpload.Example) runs a separate local API. It validates multipart JPEG, PNG and WebP uploads up to 5 MiB and 40 megapixels, saves files in a private Azurite container, and generates WebP thumbnails with Magick.NET. Thumbnails fit within 320 × 320 pixels without enlarging smaller images.

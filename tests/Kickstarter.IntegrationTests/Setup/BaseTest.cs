@@ -10,6 +10,18 @@ using Xunit;
 
 namespace Kickstarter.IntegrationTests.Setup;
 
+public abstract class BaseTest<TClient>(
+    SqlServerFixture sqlServerFixture,
+    ITestOutputHelper testOutputHelper,
+    Func<HttpClient, TClient> createClient
+) : BaseTest(sqlServerFixture, testOutputHelper)
+    where TClient : class
+{
+    private TClient? _apiClient;
+
+    protected TClient Api => _apiClient ??= createClient(TestClient);
+}
+
 public abstract class BaseTest(SqlServerFixture sqlServerFixture, ITestOutputHelper testOutputHelper)
     : IClassFixture<SqlServerFixture>,
         IAsyncLifetime

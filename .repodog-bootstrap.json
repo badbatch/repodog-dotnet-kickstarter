@@ -102,6 +102,8 @@
     "src/Simulation/SimulationResult.cs",
     "src/Simulation/SimulationTimeProvider.cs",
     "tests/Kickstarter.IntegrationTests/AccountRecoveryIntegrationTests.cs",
+    "tests/Kickstarter.IntegrationTests/ApiClient/GeneratedApiClient.g.cs",
+    "tests/Kickstarter.IntegrationTests/ApiClient/generate.sh",
     "tests/Kickstarter.IntegrationTests/AssemblyInfo.cs",
     "tests/Kickstarter.IntegrationTests/AuthorizationPolicyTests.cs",
     "tests/Kickstarter.IntegrationTests/CurrentUserAccessIntegrationTests.cs",

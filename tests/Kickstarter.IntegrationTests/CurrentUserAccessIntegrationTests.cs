@@ -8,11 +8,16 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit;
+using GeneratedApi = Kickstarter.IntegrationTests.ApiClient;
 
 namespace Kickstarter.IntegrationTests;
 
 public sealed class CurrentUserAccessIntegrationTests(SqlServerFixture fixture, ITestOutputHelper output)
-    : BaseTest(fixture, output)
+    : BaseTest<GeneratedApi.KickstarterApiClient>(
+        fixture,
+        output,
+        static client => new GeneratedApi.KickstarterApiClient(client)
+    )
 {
     [Fact]
     public async Task GivenGetMeAsync_WhenRequestedWithoutAuthentication_ThenReturnUnauthorized()
@@ -40,6 +45,7 @@ public sealed class CurrentUserAccessIntegrationTests(SqlServerFixture fixture, 
         using var meResponse = await TestClient.GetAsync("/api/v1/users/me", TestContext.Current.CancellationToken);
         var me = await ReadFromJsonAsync<CurrentUserResponse>(meResponse);
         using var exampleResponse = await TestClient.GetAsync("/api/v1/example", TestContext.Current.CancellationToken);
+
         using var restrictedResponse = await TestClient.GetAsync(
             "/api/v1/example/restricted",
             TestContext.Current.CancellationToken
@@ -58,6 +64,7 @@ public sealed class CurrentUserAccessIntegrationTests(SqlServerFixture fixture, 
     {
         // Arrange
         var tokens = await SignInAsync(true);
+
         await SetupDbContextAsync(async db =>
         {
             db.UserRoles.RemoveRange(await db.UserRoles.ToListAsync(TestContext.Current.CancellationToken));
@@ -70,11 +77,13 @@ public sealed class CurrentUserAccessIntegrationTests(SqlServerFixture fixture, 
             new RefreshTokenRequest(tokens.RefreshToken),
             TestContext.Current.CancellationToken
         );
+
         var refreshed = await ReadFromJsonAsync<BearerTokens>(refreshResponse);
         TestClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", refreshed.AccessToken);
         using var meResponse = await TestClient.GetAsync("/api/v1/users/me", TestContext.Current.CancellationToken);
         var me = await ReadFromJsonAsync<CurrentUserResponse>(meResponse);
         using var exampleResponse = await TestClient.GetAsync("/api/v1/example", TestContext.Current.CancellationToken);
+
         using var restrictedResponse = await TestClient.GetAsync(
             "/api/v1/example/restricted",
             TestContext.Current.CancellationToken
@@ -91,12 +100,16 @@ public sealed class CurrentUserAccessIntegrationTests(SqlServerFixture fixture, 
     {
         var email = $"access-{Guid.NewGuid():N}@example.test";
         const string password = "P@ssword12345";
-        using var registration = await TestClient.PostAsJsonWithDefaultsAsync(
-            "/api/v1/auth/register",
-            new RegisterRequest(email, password, email),
+
+        await Api.RegisterUserAsync(
+            new GeneratedApi.RegisterRequest
+            {
+                Email = email,
+                Password = password,
+                UserName = email,
+            },
             TestContext.Current.CancellationToken
         );
-        registration.StatusCode.ShouldBe(HttpStatusCode.Created);
 
         if (privileged)
         {
@@ -106,10 +119,12 @@ public sealed class CurrentUserAccessIntegrationTests(SqlServerFixture fixture, 
                     user => user.Email == email,
                     TestContext.Current.CancellationToken
                 );
+
                 var role = await db.Roles.SingleAsync(
                     role => role.Name == "ExampleUser",
                     TestContext.Current.CancellationToken
                 );
+
                 db.UserRoles.Add(new IdentityUserRole<Guid> { UserId = user.Id, RoleId = role.Id });
                 await db.SaveChangesAsync(TestContext.Current.CancellationToken);
             });
@@ -120,6 +135,7 @@ public sealed class CurrentUserAccessIntegrationTests(SqlServerFixture fixture, 
             new LoginRequest(email, password),
             TestContext.Current.CancellationToken
         );
+
         login.StatusCode.ShouldBe(HttpStatusCode.OK);
         return await ReadFromJsonAsync<BearerTokens>(login);
     }
