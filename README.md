@@ -254,6 +254,12 @@ dotnet run --project samples/Simulation.Example
 dotnet test tests/Kickstarter.IntegrationTests --filter FullyQualifiedName~SimulationExecutionTests
 ```
 
+The [conversation simulation](tests/Kickstarter.IntegrationTests/ConversationsIntegrationTests.Simulation.cs) runs contact and bug-report journeys against the API using SQL Server in Docker. A customer starts a thread, support replies and resolves it, and the customer follows up to reopen it. The scenario checks the final status and message history.
+
+```sh
+dotnet test tests/Kickstarter.IntegrationTests --filter FullyQualifiedName~GivenConversationSimulation
+```
+
 ## Logging and observability
 
 Serilog reads configured levels, enriches from log context, writes to the console and records HTTP request completion. [RequestLogContextMiddleware.cs](src/Kickstarter.Api/Startup/RequestLogContextMiddleware.cs) adds:

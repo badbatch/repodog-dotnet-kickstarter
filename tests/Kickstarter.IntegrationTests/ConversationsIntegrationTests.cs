@@ -11,7 +11,7 @@ using Xunit;
 
 namespace Kickstarter.IntegrationTests;
 
-public sealed class ConversationsIntegrationTests(SqlServerFixture fixture, ITestOutputHelper output)
+public sealed partial class ConversationsIntegrationTests(SqlServerFixture fixture, ITestOutputHelper output)
     : BaseTest<Api.KickstarterApiClient>(fixture, output, static client => new Api.KickstarterApiClient(client))
 {
     private static readonly string[] ExpectedHistory = ["Question", "Answer", "More help"];
