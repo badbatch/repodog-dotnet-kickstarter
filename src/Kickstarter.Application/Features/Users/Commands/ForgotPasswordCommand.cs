@@ -3,4 +3,4 @@ using MediatR;
 
 namespace Kickstarter.Application.Features.Users.Commands;
 
-public sealed record ForgotPasswordCommand(string Email) : IRequest<ServiceResult>;
+public sealed record ForgotPasswordCommand(string Email) : IRequest<ApplicationResult>;

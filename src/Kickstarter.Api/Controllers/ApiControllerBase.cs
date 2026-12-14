@@ -38,14 +38,14 @@ public abstract class ApiControllerBase : ControllerBase
         );
     }
 
-    protected Results<Ok<T>, ProblemHttpResult> ToOkResult<T>(ServiceResult<T> result)
+    protected Results<Ok<T>, ProblemHttpResult> ToOkResult<T>(ApplicationResult<T> result)
     {
         return result.ResultType == ResultType.Success && result.Value is { } value
             ? TypedResults.Ok(value)
             : ToProblem(result.ResultType, result.Error);
     }
 
-    protected Results<Created<T>, ProblemHttpResult> ToCreatedResult<T>(ServiceResult<T> result, string location)
+    protected Results<Created<T>, ProblemHttpResult> ToCreatedResult<T>(ApplicationResult<T> result, string location)
     {
         return result.ResultType == ResultType.Created && result.Value is { } value
             ? TypedResults.Created(location, value)
@@ -53,7 +53,7 @@ public abstract class ApiControllerBase : ControllerBase
     }
 
     protected Results<Created<T>, ProblemHttpResult> ToCreatedResult<T>(
-        ServiceResult<T> result,
+        ApplicationResult<T> result,
         Func<T, string> location
     )
     {
@@ -62,7 +62,7 @@ public abstract class ApiControllerBase : ControllerBase
             : ToProblem(result.ResultType, result.Error);
     }
 
-    protected Results<NoContent, ProblemHttpResult> ToNoContentResult(ServiceResult result)
+    protected Results<NoContent, ProblemHttpResult> ToNoContentResult(ApplicationResult result)
     {
         return result.ResultType == ResultType.NoContent
             ? TypedResults.NoContent()

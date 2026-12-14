@@ -10,4 +10,4 @@ public sealed record RegisterUserCommand(
     string? UserName,
     string? FirstName = null,
     string? LastName = null
-) : IRequest<ServiceResult<UserResponse>>;
+) : IRequest<ApplicationResult<UserResponse>>;

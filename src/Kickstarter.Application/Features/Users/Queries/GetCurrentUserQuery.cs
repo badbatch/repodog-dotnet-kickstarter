@@ -5,4 +5,4 @@ using MediatR;
 
 namespace Kickstarter.Application.Features.Users.Queries;
 
-public sealed record GetCurrentUserQuery(ClaimsPrincipal Principal) : IRequest<ServiceResult<UserResponse>>;
+public sealed record GetCurrentUserQuery(ClaimsPrincipal Principal) : IRequest<ApplicationResult<UserResponse>>;

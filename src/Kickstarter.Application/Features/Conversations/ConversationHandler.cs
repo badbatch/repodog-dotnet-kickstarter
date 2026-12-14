@@ -9,28 +9,28 @@ using MediatR;
 
 namespace Kickstarter.Application.Features.Conversations;
 
-public sealed record ReadConversation(Guid Id, Guid? OwnerId) : IRequest<ServiceResult<ConversationResponse>>;
+public sealed record ReadConversation(Guid Id, Guid? OwnerId) : IRequest<ApplicationResult<ConversationResponse>>;
 
 public sealed record SendConversationMessage(
     Guid Id,
     Guid ActorId,
     bool IsAdmin,
     SendConversationMessageRequest Request
-) : IRequest<ServiceResult<ConversationReceipt>>;
+) : IRequest<ApplicationResult<ConversationReceipt>>;
 
 public sealed record ResolveConversation(Guid Id, Guid AdminId, Guid Version)
-    : IRequest<ServiceResult<ConversationReceipt>>;
+    : IRequest<ApplicationResult<ConversationReceipt>>;
 
 public sealed class ConversationHandler(
     IConversationRepository repository,
     TimeProvider clock,
     IEmailSender emailSender
 )
-    : IRequestHandler<ReadConversation, ServiceResult<ConversationResponse>>,
-        IRequestHandler<SendConversationMessage, ServiceResult<ConversationReceipt>>,
-        IRequestHandler<ResolveConversation, ServiceResult<ConversationReceipt>>
+    : IRequestHandler<ReadConversation, ApplicationResult<ConversationResponse>>,
+        IRequestHandler<SendConversationMessage, ApplicationResult<ConversationReceipt>>,
+        IRequestHandler<ResolveConversation, ApplicationResult<ConversationReceipt>>
 {
-    public async Task<ServiceResult<ConversationResponse>> Handle(
+    public async Task<ApplicationResult<ConversationResponse>> Handle(
         ReadConversation request,
         CancellationToken cancellationToken
     )
@@ -38,11 +38,11 @@ public sealed class ConversationHandler(
         var conversation = await repository.FindAsync(request.Id, request.OwnerId, true, cancellationToken);
 
         return conversation is null
-            ? ServiceResult<ConversationResponse>.NotFound()
-            : ServiceResult<ConversationResponse>.Success(conversation.ToResponse(request.OwnerId is null));
+            ? ApplicationResult<ConversationResponse>.NotFound()
+            : ApplicationResult<ConversationResponse>.Success(conversation.ToResponse(request.OwnerId is null));
     }
 
-    public async Task<ServiceResult<ConversationReceipt>> Handle(
+    public async Task<ApplicationResult<ConversationReceipt>> Handle(
         SendConversationMessage request,
         CancellationToken cancellationToken
     )
@@ -56,7 +56,7 @@ public sealed class ConversationHandler(
 
         if (conversation is null)
         {
-            return ServiceResult<ConversationReceipt>.NotFound();
+            return ApplicationResult<ConversationReceipt>.NotFound();
         }
 
         if (conversation.Version != request.Request.Version)
@@ -68,10 +68,10 @@ public sealed class ConversationHandler(
         var email = request.IsAdmin ? await repository.GetEmailAsync(conversation.CustomerId, cancellationToken) : null;
         await repository.SaveAsync(cancellationToken);
         bool? sent = request.IsAdmin ? await NotifyAsync(email, cancellationToken) : null;
-        return ServiceResult<ConversationReceipt>.Success(new(conversation.Id, conversation.Version, sent));
+        return ApplicationResult<ConversationReceipt>.Success(new(conversation.Id, conversation.Version, sent));
     }
 
-    public async Task<ServiceResult<ConversationReceipt>> Handle(
+    public async Task<ApplicationResult<ConversationReceipt>> Handle(
         ResolveConversation request,
         CancellationToken cancellationToken
     )
@@ -80,7 +80,7 @@ public sealed class ConversationHandler(
 
         if (conversation is null)
         {
-            return ServiceResult<ConversationReceipt>.NotFound();
+            return ApplicationResult<ConversationReceipt>.NotFound();
         }
 
         if (conversation.Version != request.Version || conversation.Status == ConversationStatus.Resolved)
@@ -90,11 +90,11 @@ public sealed class ConversationHandler(
 
         conversation.Resolve(request.AdminId, clock.GetUtcNow());
         await repository.SaveAsync(cancellationToken);
-        return ServiceResult<ConversationReceipt>.Success(new(conversation.Id, conversation.Version, null));
+        return ApplicationResult<ConversationReceipt>.Success(new(conversation.Id, conversation.Version, null));
     }
 
-    private static ServiceResult<ConversationReceipt> StaleConversation() =>
-        ServiceResult<ConversationReceipt>.Conflict("Refresh the conversation before continuing.");
+    private static ApplicationResult<ConversationReceipt> StaleConversation() =>
+        ApplicationResult<ConversationReceipt>.Conflict("Refresh the conversation before continuing.");
 
     private async Task<bool> NotifyAsync(string? email, CancellationToken cancellationToken)
     {

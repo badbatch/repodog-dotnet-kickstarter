@@ -9,9 +9,9 @@ using MediatR;
 namespace Kickstarter.Application.Features.Users.Handlers;
 
 public sealed class RegisterUserHandler(IIdentityRepository identityRepository, ILogger<RegisterUserHandler> logger)
-    : IRequestHandler<RegisterUserCommand, ServiceResult<UserResponse>>
+    : IRequestHandler<RegisterUserCommand, ApplicationResult<UserResponse>>
 {
-    public async Task<ServiceResult<UserResponse>> Handle(
+    public async Task<ApplicationResult<UserResponse>> Handle(
         RegisterUserCommand request,
         CancellationToken cancellationToken
     )
@@ -38,7 +38,7 @@ public sealed class RegisterUserHandler(IIdentityRepository identityRepository, 
         }
 
         return errors.Count == 0
-            ? ServiceResult<UserResponse>.Created(user.ToResponse())
-            : ServiceResult<UserResponse>.ValidationError(string.Join(" ", errors));
+            ? ApplicationResult<UserResponse>.Created(user.ToResponse())
+            : ApplicationResult<UserResponse>.ValidationError(string.Join(" ", errors));
     }
 }

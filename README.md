@@ -139,7 +139,7 @@ Backend feature flags and the Next.js `@next-box/feature-flags` configuration ar
 
 ## MediatR and application results
 
-MediatR scans the Application assembly for request handlers. A command represents an action; a query represents a read. For example, registration declares an `IRequest<ServiceResult<UserResponse>>`, and `RegisterUserHandler` implements its matching `IRequestHandler`.
+MediatR scans the Application assembly for request handlers. A command represents an action; a query represents a read. For example, registration declares an `IRequest<ApplicationResult<UserResponse>>`, and `RegisterUserHandler` implements its matching `IRequestHandler`.
 
 The controller dispatches through the mediator:
 
@@ -151,7 +151,7 @@ var result = await mediator.Send(
 
 ```
 
-Handlers perform application work through interfaces implemented by Infrastructure and return ServiceResult<T> outcomes that controllers map to typed HTTP responses using ApiControllerBase; follow the user and health features for this pattern, while ExampleController demonstrates authorization directly without MediatR.
+Handlers perform application work through interfaces implemented by Infrastructure and return ApplicationResult<T> outcomes that controllers map to typed HTTP responses using ApiControllerBase; follow the user and health features for this pattern, while ExampleController demonstrates authorization directly without MediatR.
 
 FluentValidation validators are discovered from the Application assembly. Controllers explicitly call `ValidateAsync` before sending requests through MediatR. Validation is not an automatically installed mediator pipeline, so adding a validator alone does not execute it for a new endpoint. Add the validator dependency and validation call, then write integration cases for invalid input and expected HTTP results.
 

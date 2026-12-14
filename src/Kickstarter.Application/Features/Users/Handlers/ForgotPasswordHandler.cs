@@ -11,9 +11,9 @@ public sealed class ForgotPasswordHandler(
     IEmailSender emailSender,
     IOptions<AccountRecoveryOptions> options,
     ILogger<ForgotPasswordHandler> logger
-) : IRequestHandler<ForgotPasswordCommand, ServiceResult>
+) : IRequestHandler<ForgotPasswordCommand, ApplicationResult>
 {
-    public async Task<ServiceResult> Handle(ForgotPasswordCommand request, CancellationToken cancellationToken)
+    public async Task<ApplicationResult> Handle(ForgotPasswordCommand request, CancellationToken cancellationToken)
     {
         var reset = await identityRepository.GeneratePasswordResetTokenAsync(request.Email.Trim(), cancellationToken);
 
@@ -36,7 +36,7 @@ public sealed class ForgotPasswordHandler(
             }
         }
 
-        return ServiceResult.NoContent();
+        return ApplicationResult.NoContent();
     }
 
     private static string BuildResetUrl(string configuredUrl, string email, string token)

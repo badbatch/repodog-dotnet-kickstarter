@@ -9,9 +9,9 @@ namespace Kickstarter.Application.Features.Users.Handlers;
 public sealed class RefreshUserTokenHandler(
     IIdentityRepository identityRepository,
     ILogger<RefreshUserTokenHandler> logger
-) : IRequestHandler<RefreshUserTokenCommand, ServiceResult<ClaimsPrincipal>>
+) : IRequestHandler<RefreshUserTokenCommand, ApplicationResult<ClaimsPrincipal>>
 {
-    public async Task<ServiceResult<ClaimsPrincipal>> Handle(
+    public async Task<ApplicationResult<ClaimsPrincipal>> Handle(
         RefreshUserTokenCommand request,
         CancellationToken cancellationToken
     )
@@ -21,10 +21,10 @@ public sealed class RefreshUserTokenHandler(
         if (principal is null)
         {
             logger.LogWarning("User token refresh failed");
-            return ServiceResult<ClaimsPrincipal>.Unauthorized();
+            return ApplicationResult<ClaimsPrincipal>.Unauthorized();
         }
 
         logger.LogInformation("User token refresh succeeded");
-        return ServiceResult<ClaimsPrincipal>.Success(principal);
+        return ApplicationResult<ClaimsPrincipal>.Success(principal);
     }
 }

@@ -23,7 +23,7 @@ public sealed class ApplicationUsersController(IMediator mediator, CurrentUserRe
 
         if (result.ResultType != ResultType.Success || result.Value is not { } user)
         {
-            return ToOkResult(new ServiceResult<CurrentUserResponse>(result.ResultType, Error: result.Error));
+            return ToOkResult(new ApplicationResult<CurrentUserResponse>(result.ResultType, Error: result.Error));
         }
 
         return TypedResults.Ok(await responseFactory.CreateAsync(user, User));

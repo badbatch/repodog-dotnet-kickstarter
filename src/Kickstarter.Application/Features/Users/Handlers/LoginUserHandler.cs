@@ -7,9 +7,9 @@ using MediatR;
 namespace Kickstarter.Application.Features.Users.Handlers;
 
 public sealed class LoginUserHandler(IIdentityRepository identityRepository, ILogger<LoginUserHandler> logger)
-    : IRequestHandler<LoginUserCommand, ServiceResult<ClaimsPrincipal>>
+    : IRequestHandler<LoginUserCommand, ApplicationResult<ClaimsPrincipal>>
 {
-    public async Task<ServiceResult<ClaimsPrincipal>> Handle(
+    public async Task<ApplicationResult<ClaimsPrincipal>> Handle(
         LoginUserCommand request,
         CancellationToken cancellationToken
     )
@@ -19,10 +19,10 @@ public sealed class LoginUserHandler(IIdentityRepository identityRepository, ILo
         if (principal is null)
         {
             logger.LogWarning("User authentication failed");
-            return ServiceResult<ClaimsPrincipal>.Unauthorized();
+            return ApplicationResult<ClaimsPrincipal>.Unauthorized();
         }
 
         logger.LogInformation("User authentication succeeded");
-        return ServiceResult<ClaimsPrincipal>.Success(principal);
+        return ApplicationResult<ClaimsPrincipal>.Success(principal);
     }
 }

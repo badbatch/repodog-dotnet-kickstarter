@@ -6,15 +6,15 @@ using MediatR;
 namespace Kickstarter.Application.Features.Health.Handlers;
 
 public sealed class CheckDatabaseHealthHandler(IApplicationUnitOfWork unitOfWork)
-    : IRequestHandler<CheckDatabaseHealthQuery, ServiceResult<string>>
+    : IRequestHandler<CheckDatabaseHealthQuery, ApplicationResult<string>>
 {
-    public async Task<ServiceResult<string>> Handle(
+    public async Task<ApplicationResult<string>> Handle(
         CheckDatabaseHealthQuery request,
         CancellationToken cancellationToken
     )
     {
         return await unitOfWork.CanConnectAsync(cancellationToken)
-            ? ServiceResult<string>.Success("connected")
-            : ServiceResult<string>.Unavailable("Database is unavailable.");
+            ? ApplicationResult<string>.Success("connected")
+            : ApplicationResult<string>.Unavailable("Database is unavailable.");
     }
 }

@@ -8,9 +8,9 @@ using MediatR;
 namespace Kickstarter.Application.Features.Users.Handlers;
 
 public sealed class GetCurrentUserHandler(IIdentityRepository identityRepository)
-    : IRequestHandler<GetCurrentUserQuery, ServiceResult<UserResponse>>
+    : IRequestHandler<GetCurrentUserQuery, ApplicationResult<UserResponse>>
 {
-    public async Task<ServiceResult<UserResponse>> Handle(
+    public async Task<ApplicationResult<UserResponse>> Handle(
         GetCurrentUserQuery request,
         CancellationToken cancellationToken
     )
@@ -18,7 +18,7 @@ public sealed class GetCurrentUserHandler(IIdentityRepository identityRepository
         var user = await identityRepository.GetUserAsync(request.Principal);
 
         return user is null
-            ? ServiceResult<UserResponse>.Unauthorized()
-            : ServiceResult<UserResponse>.Success(user.ToResponse());
+            ? ApplicationResult<UserResponse>.Unauthorized()
+            : ApplicationResult<UserResponse>.Success(user.ToResponse());
     }
 }

@@ -11,12 +11,12 @@ public sealed record StartConversationCommand(
     ConversationKind Kind,
     Guid CustomerId,
     StartConversationRequest Conversation
-) : IRequest<ServiceResult<StartConversationReceipt>>;
+) : IRequest<ApplicationResult<StartConversationReceipt>>;
 
 public sealed class StartConversationHandler(IConversationRepository repository, TimeProvider timeProvider)
-    : IRequestHandler<StartConversationCommand, ServiceResult<StartConversationReceipt>>
+    : IRequestHandler<StartConversationCommand, ApplicationResult<StartConversationReceipt>>
 {
-    public async Task<ServiceResult<StartConversationReceipt>> Handle(
+    public async Task<ApplicationResult<StartConversationReceipt>> Handle(
         StartConversationCommand request,
         CancellationToken cancellationToken
     )
@@ -25,6 +25,6 @@ public sealed class StartConversationHandler(IConversationRepository repository,
 
         await repository.AddAsync(conversation, cancellationToken);
 
-        return ServiceResult<StartConversationReceipt>.Created(new StartConversationReceipt(conversation.Id));
+        return ApplicationResult<StartConversationReceipt>.Created(new StartConversationReceipt(conversation.Id));
     }
 }

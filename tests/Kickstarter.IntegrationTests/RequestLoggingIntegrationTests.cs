@@ -23,7 +23,7 @@ public sealed class RequestLoggingIntegrationTests(SqlServerFixture fixture, ITe
         builder.WithConfigureServices(services =>
         {
             services.AddSingleton<ILogger<RequestLogContextMiddleware>>(_logger);
-            services.AddSingleton<ILogger<RequestLoggingBehavior<CheckDatabaseHealthQuery, ServiceResult<string>>>>(
+            services.AddSingleton<ILogger<RequestLoggingBehavior<CheckDatabaseHealthQuery, ApplicationResult<string>>>>(
                 _logger
             );
         });
@@ -48,7 +48,7 @@ public sealed class RequestLoggingIntegrationTests(SqlServerFixture fixture, ITe
 
     private sealed class RequestLogger
         : ILogger<RequestLogContextMiddleware>,
-            ILogger<RequestLoggingBehavior<CheckDatabaseHealthQuery, ServiceResult<string>>>
+            ILogger<RequestLoggingBehavior<CheckDatabaseHealthQuery, ApplicationResult<string>>>
     {
         public ConcurrentQueue<string> Messages { get; } = new();
 

@@ -3,4 +3,4 @@ using MediatR;
 
 namespace Kickstarter.Application.Features.Health.Queries;
 
-public sealed record CheckDatabaseHealthQuery : IRequest<ServiceResult<string>>;
+public sealed record CheckDatabaseHealthQuery : IRequest<ApplicationResult<string>>;

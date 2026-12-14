@@ -4,4 +4,4 @@ using MediatR;
 
 namespace Kickstarter.Application.Features.Users.Commands;
 
-public sealed record LoginUserCommand(string Email, string Password) : IRequest<ServiceResult<ClaimsPrincipal>>;
+public sealed record LoginUserCommand(string Email, string Password) : IRequest<ApplicationResult<ClaimsPrincipal>>;

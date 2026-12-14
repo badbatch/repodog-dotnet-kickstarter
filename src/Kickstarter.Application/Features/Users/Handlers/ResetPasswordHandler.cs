@@ -6,9 +6,9 @@ using MediatR;
 namespace Kickstarter.Application.Features.Users.Handlers;
 
 public sealed class ResetPasswordHandler(IIdentityRepository identityRepository, ILogger<ResetPasswordHandler> logger)
-    : IRequestHandler<ResetPasswordCommand, ServiceResult>
+    : IRequestHandler<ResetPasswordCommand, ApplicationResult>
 {
-    public async Task<ServiceResult> Handle(ResetPasswordCommand request, CancellationToken cancellationToken)
+    public async Task<ApplicationResult> Handle(ResetPasswordCommand request, CancellationToken cancellationToken)
     {
         var errors = await identityRepository.ResetPasswordAsync(
             request.Email.Trim(),
@@ -20,12 +20,12 @@ public sealed class ResetPasswordHandler(IIdentityRepository identityRepository,
         if (errors.Count > 0)
         {
             logger.LogInformation("Password reset was rejected by identity policy");
-            return ServiceResult.ValidationError(
+            return ApplicationResult.ValidationError(
                 "The password reset request is invalid or the new password is not accepted."
             );
         }
 
         logger.LogInformation("Password reset completed");
-        return ServiceResult.NoContent();
+        return ApplicationResult.NoContent();
     }
 }
