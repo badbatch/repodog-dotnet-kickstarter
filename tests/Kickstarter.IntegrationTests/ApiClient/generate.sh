@@ -13,7 +13,7 @@ dotnet tool run nswag openapi2csclient \
     "/input:$openapi_source" \
     "/output:$temp_dir/GeneratedApiClient.g.cs" \
     /ClassName:KickstarterApiClient \
-    /Namespace:Kickstarter.IntegrationTests.ApiClient \
+    /Namespace:Kickstarter.IntegrationTests.Api \
     /OperationGenerationMode:SingleClientFromOperationId \
     /InjectHttpClient:true \
     /UseBaseUrl:false \

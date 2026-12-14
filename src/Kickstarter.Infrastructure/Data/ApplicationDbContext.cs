@@ -9,11 +9,13 @@ namespace Kickstarter.Infrastructure.Data;
 public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
     : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options)
 {
-    public DbSet<CustomerMessage> CustomerMessages => Set<CustomerMessage>();
+    public DbSet<Conversation> Conversations => Set<Conversation>();
+    public DbSet<ConversationMessage> ConversationMessages => Set<ConversationMessage>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
-        builder.ApplyConfiguration(new CustomerMessageConfiguration());
+        builder.ApplyConfiguration(new ConversationConfiguration());
+        builder.ApplyConfiguration(new ConversationMessageConfiguration());
     }
 }

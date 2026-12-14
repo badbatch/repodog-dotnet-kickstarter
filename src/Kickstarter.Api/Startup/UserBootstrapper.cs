@@ -11,7 +11,7 @@ public static class UserBootstrapper
     public static async Task EnsureUserAsync(IServiceProvider services, IConfiguration configuration)
     {
         var roleManager = services.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
-        string[] bootstrapRoles = [ExampleRole, AuthorizationPolicies.CustomerMessageAdminRole];
+        string[] bootstrapRoles = [ExampleRole, AuthorizationPolicies.AdminRole];
 
         foreach (var role in bootstrapRoles)
         {

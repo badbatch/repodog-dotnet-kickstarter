@@ -144,7 +144,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 );
 
 builder.Services.AddScoped<IApplicationUnitOfWork, ApplicationUnitOfWork>();
-builder.Services.AddScoped<ICustomerMessageRepository, CustomerMessageRepository>();
+builder.Services.AddScoped<IConversationRepository, ConversationRepository>();
 builder.Services.AddScoped<IIdentityRepository, IdentityRepository>();
 builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 var app = builder.Build();

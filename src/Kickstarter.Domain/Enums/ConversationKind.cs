@@ -1,6 +1,6 @@
 namespace Kickstarter.Domain.Enums;
 
-public enum CustomerMessageKind
+public enum ConversationKind
 {
     Contact,
     BugReport,

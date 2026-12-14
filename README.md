@@ -155,19 +155,41 @@ Handlers perform application work through interfaces implemented by Infrastructu
 
 FluentValidation validators are discovered from the Application assembly. Controllers explicitly call `ValidateAsync` before sending requests through MediatR. Validation is not an automatically installed mediator pipeline, so adding a validator alone does not execute it for a new endpoint. Add the validator dependency and validation call, then write integration cases for invalid input and expected HTTP results.
 
-## Customer messaging
+## Customer conversations
 
-Signed-in users can submit contact messages to `POST /api/v1/messages/contact` and bug reports to `POST /api/v1/messages/bug-reports`. Both endpoints accept `email`, `subject`, and `body` and return a receipt ID. The API stores messages in SQL Server.
+A conversation groups messages between a signed-in customer and support. The [customer controller](src/Kickstarter.Api/Controllers/ConversationsController.cs) limits access to the account that opened the conversation. The [admin controller](src/Kickstarter.Api/Controllers/AdminConversationsController.cs) requires the reusable `AdminAccess` policy, which checks authentication and the `Admin` role. The configured bootstrap account receives that role. Clients can check for `AdminAccess` in the policies returned by `GET /api/v1/users/me`.
 
-The frontend or BFF can include an optional `metadata` object with `requestId` and `correlationId`. Both are optional strings of up to 256 characters. The API returns these diagnostic IDs in the admin listing and uses the authenticated identity for the customer ID.
+Start a conversation with `POST /api/v1/conversations/contact` or `POST /api/v1/conversations/bug-reports`. Both return a conversation ID. For example, send the following JSON with a customer bearer token.
 
-Users with the `Admin` role can read messages newest first at `GET /api/v1/admin/messages?page=1&pageSize=25`. The configured bootstrap account receives this role at startup.
+```json
+{
+  "email": "customer@example.test",
+  "subject": "Sign-in issue",
+  "body": "I cannot sign in on my second device.",
+  "metadata": { "requestId": "frontend-request-42", "correlationId": "bff-correlation-7" }
+}
+```
+
+The optional diagnostic IDs are limited to 256 characters each and appear in the admin list. The authenticated identity determines ownership. The submitted email is stored for reference.
+
+| Action | Customer route | Admin route |
+| --- | --- | --- |
+| List conversations | `GET /api/v1/conversations` | `GET /api/v1/admin/conversations` |
+| Read a thread | `GET /api/v1/conversations/{id}` | `GET /api/v1/admin/conversations/{id}` |
+| Send a message | `POST /api/v1/conversations/{id}/messages` | `POST /api/v1/admin/conversations/{id}/messages` |
+| Mark resolved | Admin only | `POST /api/v1/admin/conversations/{id}/resolve` |
+
+Lists show the most recently active conversations first. Both accept `page` and `pageSize`. Admins can filter with `?status=open`, `?status=awaitingCustomer` or `?status=resolved`.
+
+Read the conversation to get its current `version`. Send `{"body":"Can you try again?","version":"<current version>"}` to add a message, or `{"version":"<current version>"}` to resolve it. Reload the thread after a 409 conflict. A customer message reopens a resolved conversation.
+
+An admin message changes the status to `awaitingCustomer` and triggers an email notification to the customer's account address. The email omits the message text. If `notificationSent` is false, the message is already saved. Check the SMTP settings before retrying delivery. The starter provides API endpoints only. A customer inbox and admin interface must be supplied by the consuming application.
 
 ## Persistence and configuration
 
 `ApplicationDbContext` extends Identity's EF Core context for the application user, GUID keys and Identity roles. SQL Server is configured through `ConnectionStrings:ApplicationDb`. Add entities and EF configuration in the appropriate Domain/Infrastructure locations and register new repository implementations through dependency injection.
 
-Startup currently calls `EnsureCreatedAsync` to initialize an empty database. It does not apply schema migrations to an existing database. Existing databases also need the `CustomerMessages` table, including nullable `RequestId` and `CorrelationId` columns, before the messaging endpoints can be used. Existing Identity databases need nullable `FirstName` and `LastName` columns on `AspNetUsers` before running this version. Introduce an EF migrations/baseline workflow and change startup initialization before evolving a persisted deployment's schema.
+Startup currently calls `EnsureCreatedAsync` to initialize an empty database. It does not apply schema migrations to an existing database. The conversation API replaces the previous `/messages` routes. Existing deployments must update their clients and migrate stored submissions into `Conversations` and `ConversationMessages` before switching over. Each original submission becomes the first message in its conversation. Preserve ownership and diagnostic IDs when migrating. Existing Identity databases need nullable `FirstName` and `LastName` columns on `AspNetUsers` before running this version. Introduce an EF migrations/baseline workflow and change startup initialization before evolving a persisted deployment's schema.
 
 Configuration uses standard ASP.NET Core sources, including `appsettings.json`, environment-specific settings and environment overrides. Double underscores express nesting:
 
@@ -191,7 +213,7 @@ DTOs and typed controller results describe the contract. JSON enums are serializ
 
 ## Integration test API client
 
-Derive from `BaseTest<TClient>` and pass a factory such as `static client => new KickstarterApiClient(client)`. The fixture creates `Api` on first use and reuses it for that test instance. Both `Api` and `TestClient` use the same in-process server. Use `TestClient` for assertions on HTTP status codes, headers, or problem details.
+Derive from `BaseTest<TClient>` with `static client => new Api.KickstarterApiClient(client)`. The generated types live in `Kickstarter.IntegrationTests.Api`, so tests in `Kickstarter.IntegrationTests` can reference them without an alias. Use `ApiClient` for requests and `Api` for generated types such as `Api.SendConversationMessageRequest`. The fixture creates the client on first use and reuses it for the test instance. Both clients share the in-process server and authentication. Use `TestClient` for direct HTTP assertions on status codes, headers or problem details.
 
 After changing the API contract, start the Development API and regenerate the versioned C# client with the pinned [NSwag CLI](https://github.com/RicoSuter/NSwag/wiki/CommandLine).
 

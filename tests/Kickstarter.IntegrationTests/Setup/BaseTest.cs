@@ -19,7 +19,7 @@ public abstract class BaseTest<TClient>(
 {
     private TClient? _apiClient;
 
-    protected TClient Api => _apiClient ??= createClient(TestClient);
+    protected TClient ApiClient => _apiClient ??= createClient(TestClient);
 }
 
 public abstract class BaseTest(SqlServerFixture sqlServerFixture, ITestOutputHelper testOutputHelper)

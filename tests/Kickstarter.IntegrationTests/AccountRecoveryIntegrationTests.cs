@@ -1,12 +1,8 @@
-using System.Collections.Concurrent;
 using System.Net;
-using Kickstarter.Application.Users;
 using Kickstarter.IntegrationTests.Setup;
 using Kickstarter.TestCommon;
 using Kickstarter.TestCommon.Faker.Builders.Dto;
 using Microsoft.AspNetCore.WebUtilities;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Shouldly;
 using Xunit;
 
@@ -21,11 +17,7 @@ public sealed class AccountRecoveryIntegrationTests(SqlServerFixture fixture, IT
 
     protected override void SetupTestHostBuilder(IntegrationTestHostBuilder builder)
     {
-        builder.WithConfigureServices(services =>
-        {
-            services.RemoveAll<IEmailSender>();
-            services.AddSingleton<IEmailSender>(_emailSender);
-        });
+        builder.WithFakeEmailSender(_emailSender);
     }
 
     [Fact]
@@ -34,11 +26,13 @@ public sealed class AccountRecoveryIntegrationTests(SqlServerFixture fixture, IT
         // Arrange
         var email = $"recovery-{Guid.NewGuid():N}@example.test";
         var registration = new FakeRegisterRequest().WithEmail(email).WithPassword(ExistingPassword).Generate();
+
         using var registrationResponse = await TestClient.PostAsJsonWithDefaultsAsync(
             "/api/v1/auth/register",
             registration,
             TestContext.Current.CancellationToken
         );
+
         var request = new { Email = email };
 
         // Act
@@ -51,6 +45,7 @@ public sealed class AccountRecoveryIntegrationTests(SqlServerFixture fixture, IT
         // Assert
         registrationResponse.StatusCode.ShouldBe(HttpStatusCode.Created);
         response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
         _emailSender.Messages.ShouldContain(message =>
             message.Recipient == email && message.Subject.Contains("Reset", StringComparison.Ordinal)
         );
@@ -62,20 +57,24 @@ public sealed class AccountRecoveryIntegrationTests(SqlServerFixture fixture, IT
         // Arrange
         var email = $"reset-{Guid.NewGuid():N}@example.test";
         var registration = new FakeRegisterRequest().WithEmail(email).WithPassword(ExistingPassword).Generate();
+
         using var registrationResponse = await TestClient.PostAsJsonWithDefaultsAsync(
             "/api/v1/auth/register",
             registration,
             TestContext.Current.CancellationToken
         );
+
         using var requestResponse = await TestClient.PostAsJsonWithDefaultsAsync(
             "/api/v1/auth/forgot-password",
             new { Email = email },
             TestContext.Current.CancellationToken
         );
+
         var resetLink = _emailSender
             .Messages.Single()
             .TextBody.Split('\n', StringSplitOptions.RemoveEmptyEntries)
             .Last();
+
         var resetQuery = QueryHelpers.ParseQuery(new Uri(resetLink).Query);
 
         // Act
@@ -89,6 +88,7 @@ public sealed class AccountRecoveryIntegrationTests(SqlServerFixture fixture, IT
             },
             TestContext.Current.CancellationToken
         );
+
         using var loginResponse = await TestClient.PostAsJsonWithDefaultsAsync(
             "/api/v1/auth/login",
             new { Email = email, Password = UpdatedPassword },
@@ -140,26 +140,5 @@ public sealed class AccountRecoveryIntegrationTests(SqlServerFixture fixture, IT
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-    }
-
-    private sealed record SentMessage(string Recipient, string Subject, string TextBody);
-
-    private sealed class FakeEmailSender : IEmailSender
-    {
-        private readonly ConcurrentQueue<SentMessage> _messages = new();
-
-        public IReadOnlyCollection<SentMessage> Messages => _messages.ToArray();
-
-        public Task SendAsync(
-            string recipient,
-            string subject,
-            string textBody,
-            CancellationToken cancellationToken = default
-        )
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            _messages.Enqueue(new SentMessage(recipient, subject, textBody));
-            return Task.CompletedTask;
-        }
     }
 }

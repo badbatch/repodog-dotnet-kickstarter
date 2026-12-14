@@ -8,16 +8,11 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit;
-using GeneratedApi = Kickstarter.IntegrationTests.ApiClient;
 
 namespace Kickstarter.IntegrationTests;
 
 public sealed class CurrentUserAccessIntegrationTests(SqlServerFixture fixture, ITestOutputHelper output)
-    : BaseTest<GeneratedApi.KickstarterApiClient>(
-        fixture,
-        output,
-        static client => new GeneratedApi.KickstarterApiClient(client)
-    )
+    : BaseTest<Api.KickstarterApiClient>(fixture, output, static client => new Api.KickstarterApiClient(client))
 {
     [Fact]
     public async Task GivenGetMeAsync_WhenRequestedWithoutAuthentication_ThenReturnUnauthorized()
@@ -101,8 +96,8 @@ public sealed class CurrentUserAccessIntegrationTests(SqlServerFixture fixture, 
         var email = $"access-{Guid.NewGuid():N}@example.test";
         const string password = "P@ssword12345";
 
-        await Api.RegisterUserAsync(
-            new GeneratedApi.RegisterRequest
+        await ApiClient.RegisterUserAsync(
+            new Api.RegisterRequest
             {
                 Email = email,
                 Password = password,

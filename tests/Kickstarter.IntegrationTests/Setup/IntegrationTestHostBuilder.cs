@@ -1,6 +1,8 @@
+using Kickstarter.Application.Users;
 using Kickstarter.Infrastructure.Data;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Http;
 using RichardSzalay.MockHttp;
 using Xunit;
@@ -36,6 +38,15 @@ public sealed class IntegrationTestHostBuilder(string dbConnectionString, ITestO
         EnsureFactoryNotCreated();
         _httpClientMocksDictionary[typeof(TTypedClient)] = (baseUri, mockHttpMessageHandler);
         return this;
+    }
+
+    internal IntegrationTestHostBuilder WithFakeEmailSender(FakeEmailSender emailSender)
+    {
+        return WithConfigureServices(services =>
+        {
+            services.RemoveAll<IEmailSender>();
+            services.AddSingleton<IEmailSender>(emailSender);
+        });
     }
 
     public IntegrationTestHostBuilder WithConfigureServices(Action<IServiceCollection> configureServices)
