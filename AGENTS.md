@@ -3,6 +3,7 @@
 - Follow the repository-root `.editorconfig`, `Directory.Build.props`, and `Directory.Packages.props` settings.
 - Build with the .NET SDK and C# language version supported by the project target frameworks. Projects target .NET 10 and currently use the SDK's default C# language version.
 - Write readable, maintainable, idiomatic C# and preserve the established project conventions.
+- Prefer LINQ method syntax over query syntax.
 - Respect nullable reference types. Avoid unnecessary null-forgiving operators and fix nullability issues at their source.
 - Dispose owned resources correctly and use asynchronous disposal when available.
 - Propagate cancellation tokens through asynchronous operations when the API provides one.
