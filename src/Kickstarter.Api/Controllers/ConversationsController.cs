@@ -19,8 +19,8 @@ public sealed class ConversationsController(IMediator mediator, IValidator<Start
 {
     [HttpGet(Name = "listMyConversations")]
     public async Task<Results<Ok<ConversationPage<ConversationSummary>>, ProblemHttpResult>> ListAsync(
-        [Range(1, int.MaxValue)] int page = 1,
-        [Range(1, 100)] int pageSize = 25,
+        [FromQuery, Range(1, int.MaxValue)] int page = 1,
+        [FromQuery, Range(1, 100)] int pageSize = 25,
         CancellationToken cancellationToken = default
     )
     {
@@ -34,7 +34,7 @@ public sealed class ConversationsController(IMediator mediator, IValidator<Start
 
     [HttpGet("{id:guid}", Name = "getMyConversation")]
     public async Task<Results<Ok<ConversationResponse>, ProblemHttpResult>> GetAsync(
-        Guid id,
+        [FromRoute] Guid id,
         CancellationToken cancellationToken
     ) =>
         CurrentUserId is Guid userId
@@ -43,7 +43,7 @@ public sealed class ConversationsController(IMediator mediator, IValidator<Start
 
     [HttpPost("{id:guid}/messages", Name = "sendMyConversationMessage")]
     public async Task<Results<Ok<ConversationReceipt>, ProblemHttpResult>> SendMessageAsync(
-        Guid id,
+        [FromRoute] Guid id,
         SendConversationMessageRequest request,
         CancellationToken cancellationToken
     ) =>

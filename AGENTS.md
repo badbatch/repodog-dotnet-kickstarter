@@ -17,6 +17,10 @@
 - Avoid unrelated formatting changes and follow the repository's configured CSharpier and EditorConfig conventions.
 - Run builds and relevant tests after modifications. Report commands that could not be executed and never claim validation succeeded unless those commands actually succeeded.
 
+## Controller parameter binding
+
+- Always annotate route parameters with `[FromRoute]` and query string parameters with `[FromQuery]` on controller actions, including optional parameters and parameters with validation attributes. Do not rely on implicit binding for either source.
+
 ## Mapping conventions
 
 - Use `entity.ToResponse()` to create a response DTO from an entity.
