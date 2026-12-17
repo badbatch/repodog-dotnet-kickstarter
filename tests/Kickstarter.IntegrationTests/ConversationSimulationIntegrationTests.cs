@@ -1,12 +1,28 @@
+using Kickstarter.Application.Notifications;
+using Kickstarter.IntegrationTests.Setup;
+using Kickstarter.TestCommon;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Shouldly;
 using Simulation;
 using Xunit;
 
 namespace Kickstarter.IntegrationTests;
 
-public sealed partial class ConversationsIntegrationTests
+public sealed class ConversationSimulationIntegrationTests(SqlServerFixture fixture, ITestOutputHelper output)
+    : ConversationTestBase(fixture, output)
 {
+    protected override void SetupTestHostBuilder(IntegrationTestHostBuilder builder)
+    {
+        base.SetupTestHostBuilder(builder);
+
+        builder.WithConfigureServices(services =>
+        {
+            services.RemoveAll<INotificationService>();
+            services.AddScoped<INotificationService, MockNotificationService>();
+        });
+    }
+
     private const string SimulationQuestion = "Can you help with my account?";
     private const string SimulationAnswer = "Please try signing in again.";
     private const string SimulationFollowUp = "I still need help signing in.";
@@ -51,7 +67,15 @@ public sealed partial class ConversationsIntegrationTests
         var messages = thread.Messages.ShouldNotBeNull().ToArray();
         messages.Select(message => message.Body).ShouldBe([SimulationQuestion, SimulationAnswer, SimulationFollowUp]);
         messages.Select(message => message.FromSupport).ShouldBe([false, true, false]);
-        _emailSender.Messages.ShouldHaveSingleItem();
+        Authenticate(admin);
+
+        var saved = await ApiClient.GetAdminConversationAsync(
+            summary.Id.ShouldNotBeNull(),
+            TestContext.Current.CancellationToken
+        );
+
+        saved.Notifications.ShouldNotBeNull().ShouldHaveSingleItem().Status.ShouldBe("simulated");
+        EmailSender.Messages.ShouldBeEmpty();
     }
 
     private sealed record ConversationActors(
@@ -117,7 +141,7 @@ public sealed partial class ConversationsIntegrationTests
                 cancellationToken
             );
 
-            reply.NotificationSent.ShouldBe(true);
+            reply.NotificationQueued.ShouldBe(false);
             return new(input, reply.Version.ShouldNotBeNull());
         }
     }

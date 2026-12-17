@@ -47,6 +47,22 @@ public sealed class AdminConversationsController(IMediator mediator) : ApiContro
             )
             : TypedResults.Problem(statusCode: StatusCodes.Status401Unauthorized);
 
+    [HttpPost("{id:guid}/notifications/{deliveryId:guid}/{attempt:int}/retry", Name = "retryConversationNotification")]
+    public async Task<Results<Ok<NotificationAttemptResponse>, ProblemHttpResult>> RetryNotificationAsync(
+        [FromRoute] Guid id,
+        [FromRoute] Guid deliveryId,
+        [FromRoute, Range(1, int.MaxValue)] int attempt,
+        CancellationToken cancellationToken
+    ) =>
+        CurrentUserId is Guid adminId
+            ? ToOkResult(
+                await mediator.Send(
+                    new RetryConversationNotification(id, deliveryId, attempt, adminId),
+                    cancellationToken
+                )
+            )
+            : TypedResults.Problem(statusCode: StatusCodes.Status401Unauthorized);
+
     [HttpPost("{id:guid}/resolve", Name = "resolveAdminConversation")]
     public async Task<Results<Ok<ConversationReceipt>, ProblemHttpResult>> ResolveAsync(
         [FromRoute] Guid id,

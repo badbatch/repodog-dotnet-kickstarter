@@ -4,4 +4,5 @@ public enum ConversationKind
 {
     Contact,
     BugReport,
+    Support,
 }

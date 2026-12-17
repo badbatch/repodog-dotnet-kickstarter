@@ -23,6 +23,16 @@ public interface IConversationRepository
         CancellationToken cancellationToken
     );
 
-    Task<string?> GetEmailAsync(Guid customerId, CancellationToken cancellationToken);
+    Task<ConversationRecipient?> GetRecipientAsync(Guid customerId, CancellationToken cancellationToken);
+
+    Task<ConversationNotification?> GetLatestNotificationAsync(
+        Guid conversationId,
+        Guid deliveryId,
+        CancellationToken cancellationToken
+    );
+
+    Task<bool> TrySaveRetryAsync(CancellationToken cancellationToken);
     Task SaveAsync(CancellationToken cancellationToken);
 }
+
+public sealed record ConversationRecipient(string? Email, string? FirstName);

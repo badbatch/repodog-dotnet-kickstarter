@@ -183,13 +183,33 @@ Lists show the most recently active conversations first. Both accept `page` and 
 
 Read the conversation to get its current `version`. Send `{"body":"Can you try again?","version":"<current version>"}` to add a message, or `{"version":"<current version>"}` to resolve it. Reload the thread after a 409 conflict. A customer message reopens a resolved conversation.
 
-An admin message changes the status to `awaitingCustomer` and triggers an email notification to the customer's account address. The email omits the message text. If `notificationSent` is false, the message is already saved. Check the SMTP settings before retrying delivery. The starter provides API endpoints only. A customer inbox and admin interface must be supplied by the consuming application.
+An admin reply changes the status to `awaitingCustomer`. The API saves the reply and queues an email to the customer's account address together. The email omits the message text. The starter supplies the API only. The consuming application supplies the inbox and admin interface.
+
+### Notification delivery
+
+`notificationQueued` replaces `notificationSent` in message receipts. A value of `true` confirms queueing. Customer replies and resolutions return null. Simulated admin replies return false and record a simulated attempt.
+
+Read `GET /api/v1/admin/conversations/{id}` to see `notifications`. Each reply has a separate `deliveryId`. Attempts include their number, status, timestamps and requesting admin ID. Customer responses omit these details. The [worker](src/Kickstarter.Infrastructure/Notifications/NotificationWorker.cs) runs every three seconds and processes up to 25 pending attempts per batch. The processor claims each attempt before sending. A sent status means the SMTP server accepted the email.
+
+For a failed attempt, use its latest attempt number to retry without resending the conversation message. For example, retry attempt 1 with an authenticated admin request.
+
+```http
+POST /api/v1/admin/conversations/{id}/notifications/{deliveryId}/1/retry
+```
+
+A stale or ineligible retry returns 409. Refresh the conversation before trying again. A timeout or interrupted delivery may leave the outcome uncertain. Check the mail provider before retrying to avoid a duplicate email. Retries use the current account address.
+
+### Templates
+
+Edit the [embedded Scriban templates](src/Kickstarter.Infrastructure/Templates) and rebuild to change the wording. [NewSupportMessage](src/Kickstarter.Infrastructure/Templates/Emails/NewSupportMessage) uses an HTML body with escaped name fields. [PasswordReset](src/Kickstarter.Infrastructure/Templates/Emails/PasswordReset) uses plain text and sends immediately so the reset token never enters the queue. [ConversationFactory](src/Kickstarter.Application/Features/Conversations/ConversationFactory.cs) provides an application-level example for creating a system-authored support thread. This example does not expose a public endpoint or automatically start threads.
+
+For another queued email, add a template identifier, a subject and an HTML body, then queue the notification in the same scope as the change that triggers it. See [ConversationHandler](src/Kickstarter.Application/Features/Conversations/ConversationHandler.cs) and [NotificationIntegrationTests](tests/Kickstarter.IntegrationTests/NotificationIntegrationTests.cs). The queue stores the template identifier and greeting data. A retry uses the currently deployed template.
 
 ## Persistence and configuration
 
 `ApplicationDbContext` extends Identity's EF Core context for the application user, GUID keys and Identity roles. SQL Server is configured through `ConnectionStrings:ApplicationDb`. Add entities and EF configuration in the appropriate Domain/Infrastructure locations and register new repository implementations through dependency injection.
 
-Startup currently calls `EnsureCreatedAsync` to initialize an empty database. It does not apply schema migrations to an existing database. The conversation API replaces the previous `/messages` routes. Existing deployments must update their clients and migrate stored submissions into `Conversations` and `ConversationMessages` before switching over. Each original submission becomes the first message in its conversation. Preserve ownership and diagnostic IDs when migrating. Existing Identity databases need nullable `FirstName` and `LastName` columns on `AspNetUsers` before running this version. Introduce an EF migrations/baseline workflow and change startup initialization before evolving a persisted deployment's schema.
+Startup currently calls `EnsureCreatedAsync` to initialize an empty database. It does not apply schema migrations to an existing database. Before upgrading an existing installation, add the `Notifications` table and indexes defined by the EF model, add `ConversationMessages.IsSystem` with false for historical rows and widen `Conversations.Email` to 256 characters. The conversation API replaces the previous `/messages` routes. Existing deployments must update their clients and migrate stored submissions into `Conversations` and `ConversationMessages` before switching over. Each original submission becomes the first message in its conversation. Preserve ownership and diagnostic IDs when migrating. Existing Identity databases need nullable `FirstName` and `LastName` columns on `AspNetUsers` before running this version. Introduce an EF migrations/baseline workflow and change startup initialization before evolving a persisted deployment's schema.
 
 Configuration uses standard ASP.NET Core sources, including `appsettings.json`, environment-specific settings and environment overrides. Double underscores express nesting:
 
@@ -254,7 +274,7 @@ dotnet run --project samples/Simulation.Example
 dotnet test tests/Kickstarter.IntegrationTests --filter FullyQualifiedName~SimulationExecutionTests
 ```
 
-The [conversation simulation](tests/Kickstarter.IntegrationTests/ConversationsIntegrationTests.Simulation.cs) runs contact and bug-report journeys against the API using SQL Server in Docker. A customer starts a thread, support replies and resolves it, and the customer follows up to reopen it. The scenario checks the final status and message history.
+The [conversation simulation](tests/Kickstarter.IntegrationTests/ConversationSimulationIntegrationTests.cs) runs contact and bug-report journeys against the API using SQL Server in Docker. A customer starts a thread, support replies and resolves it, and the customer follows up to reopen it. The scenario registers a [mock notification service](tests/Kickstarter.IntegrationTests/Setup/MockNotificationService.cs) in the API test host and verifies the message history and simulated delivery without contacting SMTP.
 
 ```sh
 dotnet test tests/Kickstarter.IntegrationTests --filter FullyQualifiedName~GivenConversationSimulation

@@ -2,6 +2,7 @@ using Kickstarter.Application.Contracts.Conversations;
 using Kickstarter.Application.Repositories;
 using Kickstarter.Domain.Entities;
 using Kickstarter.Domain.Enums;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kickstarter.Infrastructure.Data.Repositories;
@@ -26,6 +27,11 @@ public sealed class ConversationRepository(ApplicationDbContext db) : IConversat
         if (includeMessages)
         {
             conversations = conversations.AsNoTracking().Include(conversation => conversation.Messages);
+
+            if (ownerId is null)
+            {
+                conversations = conversations.Include(conversation => conversation.Notifications).AsSplitQuery();
+            }
         }
 
         return conversations.SingleOrDefaultAsync(
@@ -111,10 +117,36 @@ public sealed class ConversationRepository(ApplicationDbContext db) : IConversat
         return new(items, page, pageSize, count);
     }
 
-    public Task<string?> GetEmailAsync(Guid customerId, CancellationToken cancellationToken) =>
+    public Task<ConversationNotification?> GetLatestNotificationAsync(
+        Guid conversationId,
+        Guid deliveryId,
+        CancellationToken cancellationToken
+    ) =>
+        db
+            .Notifications.OfType<ConversationNotification>()
+            .AsNoTracking()
+            .Where(item => item.ConversationId == conversationId && item.DeliveryId == deliveryId)
+            .OrderByDescending(item => item.Attempt)
+            .FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<bool> TrySaveRetryAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: 2601 or 2627 })
+        {
+            // Two admins can request the same attempt before either insert commits.
+            return false;
+        }
+    }
+
+    public Task<ConversationRecipient?> GetRecipientAsync(Guid customerId, CancellationToken cancellationToken) =>
         db
             .Users.Where(user => user.Id == customerId)
-            .Select(user => user.Email)
+            .Select(user => new ConversationRecipient(user.Email, user.FirstName))
             .SingleOrDefaultAsync(cancellationToken);
 
     public Task SaveAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);

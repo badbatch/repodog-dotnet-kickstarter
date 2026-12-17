@@ -42,11 +42,30 @@ public static class ConversationMappings
             .Select(message => new ConversationEntry(
                 message.Body,
                 message.SentAtUtc,
-                message.AdminId.HasValue,
-                includeAdminIds ? message.AdminId : null
+                message.IsSystem || message.AdminId.HasValue,
+                includeAdminIds ? message.AdminId : null,
+                message.IsSystem
             ))
             .ToList();
 
-        return new(summary, conversation.Version, entries);
+        var notifications = includeAdminIds
+            ? conversation
+                .Notifications.OrderByDescending(item => item.RequestedAtUtc)
+                .ThenByDescending(item => item.Attempt)
+                .Select(item => item.ToResponse())
+                .ToArray()
+            : null;
+
+        return new(summary, conversation.Version, entries, notifications);
     }
+
+    public static NotificationAttemptResponse ToResponse(this Notification item) =>
+        new(
+            item.DeliveryId,
+            item.Attempt,
+            item.Status.ToString().ToLowerInvariant(),
+            item.RequestedAtUtc,
+            item.CompletedAtUtc,
+            item.RequestedByAdminId
+        );
 }

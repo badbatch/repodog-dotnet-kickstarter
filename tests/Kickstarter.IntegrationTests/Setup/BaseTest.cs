@@ -67,6 +67,12 @@ public abstract class BaseTest(SqlServerFixture sqlServerFixture, ITestOutputHel
         await IntegrationTestHostBuilder.WithDbContextAsync(action);
     }
 
+    protected Task WithServicesAsync(Func<IServiceProvider, Task> action)
+    {
+        EnsureTestHostBuilderSetup();
+        return IntegrationTestHostBuilder.WithServicesAsync(action);
+    }
+
     protected Task<TResponse> SendAsync<TResponse>(IRequest<TResponse> request)
     {
         EnsureTestHostBuilderSetup();

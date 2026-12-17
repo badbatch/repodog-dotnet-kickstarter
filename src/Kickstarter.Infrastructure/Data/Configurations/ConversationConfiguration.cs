@@ -8,8 +8,9 @@ public sealed class ConversationConfiguration : IEntityTypeConfiguration<Convers
 {
     public void Configure(EntityTypeBuilder<Conversation> builder)
     {
+        builder.HasMany(item => item.Notifications).WithOne().HasForeignKey(item => item.ConversationId);
         builder.Property(conversation => conversation.Kind).HasConversion<int>();
-        builder.Property(conversation => conversation.Email).HasMaxLength(254);
+        builder.Property(conversation => conversation.Email).HasMaxLength(256);
         builder.Property(conversation => conversation.Subject).HasMaxLength(160);
         builder.Property(conversation => conversation.RequestId).HasMaxLength(Conversation.DiagnosticIdMaxLength);
         builder.Property(conversation => conversation.CorrelationId).HasMaxLength(Conversation.DiagnosticIdMaxLength);

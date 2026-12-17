@@ -1,9 +1,9 @@
-using System.Net.Mail;
 using Kickstarter.Application.Contracts.Conversations;
 using Kickstarter.Application.Mapping;
+using Kickstarter.Application.Notifications;
 using Kickstarter.Application.Repositories;
 using Kickstarter.Application.Results;
-using Kickstarter.Application.Users;
+using Kickstarter.Domain.Entities;
 using Kickstarter.Domain.Enums;
 using MediatR;
 
@@ -24,7 +24,8 @@ public sealed record ResolveConversation(Guid Id, Guid AdminId, Guid Version)
 public sealed class ConversationHandler(
     IConversationRepository repository,
     TimeProvider clock,
-    IEmailSender emailSender
+    INotificationService notifications,
+    ConversationFactory factory
 )
     : IRequestHandler<ReadConversation, ApplicationResult<ConversationResponse>>,
         IRequestHandler<SendConversationMessage, ApplicationResult<ConversationReceipt>>,
@@ -65,10 +66,18 @@ public sealed class ConversationHandler(
         }
 
         conversation.AddMessage(request.Request.Body, request.IsAdmin ? request.ActorId : null, clock.GetUtcNow());
-        var email = request.IsAdmin ? await repository.GetEmailAsync(conversation.CustomerId, cancellationToken) : null;
+        bool? queued = null;
+
+        if (request.IsAdmin)
+        {
+            var recipient = await repository.GetRecipientAsync(conversation.CustomerId, cancellationToken);
+            var notification = factory.CreateNotification(conversation, recipient, request.ActorId);
+            notifications.QueueNotification(notification);
+            queued = notification.Status == NotificationStatus.Pending;
+        }
+
         await repository.SaveAsync(cancellationToken);
-        bool? sent = request.IsAdmin ? await NotifyAsync(email, cancellationToken) : null;
-        return ApplicationResult<ConversationReceipt>.Success(new(conversation.Id, conversation.Version, sent));
+        return ApplicationResult<ConversationReceipt>.Success(new(conversation.Id, conversation.Version, queued));
     }
 
     public async Task<ApplicationResult<ConversationReceipt>> Handle(
@@ -95,30 +104,4 @@ public sealed class ConversationHandler(
 
     private static ApplicationResult<ConversationReceipt> StaleConversation() =>
         ApplicationResult<ConversationReceipt>.Conflict("Refresh the conversation before continuing.");
-
-    private async Task<bool> NotifyAsync(string? email, CancellationToken cancellationToken)
-    {
-        if (!MailAddress.TryCreate(email, out _))
-        {
-            return false;
-        }
-
-        // The conversation is already stored. Report delivery failure without encouraging duplicate replies.
-        try
-        {
-            await emailSender.SendAsync(
-                email,
-                "New support message",
-                "You have a new message from the support team. Please do not reply to this email.",
-                cancellationToken
-            );
-
-            return true;
-        }
-        catch (Exception exception)
-            when (exception is SmtpException or InvalidOperationException or FormatException or IOException)
-        {
-            return false;
-        }
-    }
 }

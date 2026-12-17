@@ -1,27 +1,15 @@
 using System.Net;
-using System.Net.Http.Headers;
 using Kickstarter.Api.Authorization;
-using Kickstarter.Application.Contracts.Users;
 using Kickstarter.IntegrationTests.Setup;
 using Kickstarter.TestCommon;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit;
 
 namespace Kickstarter.IntegrationTests;
 
-public sealed partial class ConversationsIntegrationTests(SqlServerFixture fixture, ITestOutputHelper output)
-    : BaseTest<Api.KickstarterApiClient>(fixture, output, static client => new Api.KickstarterApiClient(client))
+public sealed class ConversationsIntegrationTests(SqlServerFixture fixture, ITestOutputHelper output)
+    : ConversationTestBase(fixture, output)
 {
-    private static readonly string[] ExpectedHistory = ["Question", "Answer", "More help"];
-    private readonly FakeEmailSender _emailSender = new();
-
-    protected override void SetupTestHostBuilder(IntegrationTestHostBuilder builder)
-    {
-        builder.WithFakeEmailSender(_emailSender);
-    }
-
     [Theory]
     [InlineData(Api.ConversationKind.Contact, false)]
     [InlineData(Api.ConversationKind.BugReport, true)]
@@ -154,164 +142,162 @@ public sealed partial class ConversationsIntegrationTests(SqlServerFixture fixtu
         send.StatusCode.ShouldBe((int)HttpStatusCode.NotFound);
         impersonate.StatusCode.ShouldBe((int)HttpStatusCode.Forbidden);
         resolve.StatusCode.ShouldBe((int)HttpStatusCode.Forbidden);
-        _emailSender.Messages.ShouldBeEmpty();
+        EmailSender.Messages.ShouldBeEmpty();
     }
 
     [Fact]
-    public async Task GivenConversation_WhenCustomerRepliesAfterResolution_ThenReopenWithHistory()
+    public async Task GivenSendAdminConversationMessage_WhenAdminReplies_ThenAwaitCustomer()
     {
         // Arrange
         var token = TestContext.Current.CancellationToken;
-        var customer = await RegisterAndSignInAsync(false);
-        var admin = await RegisterAndSignInAsync(true);
-        Authenticate(customer);
-        var receipt = await ApiClient.StartContactConversationAsync(CreateRequest("Question"), token);
-        var id = receipt.Id.ShouldNotBeNull();
-        Authenticate(admin);
-        var initial = await ApiClient.GetAdminConversationAsync(id, token);
-        var version = initial.Version.ShouldNotBeNull();
+        var thread = await StartContactConversationAsync(token);
 
         // Act
-        var answered = await ApiClient.SendAdminConversationMessageAsync(
-            id,
-            new Api.SendConversationMessageRequest { Body = "Answer", Version = version },
-            token
-        );
+        await ReplyAsAdminAsync(thread, token);
 
+        // Assert
+        var updated = await ApiClient.GetAdminConversationAsync(thread.Id, token);
+        updated.Conversation.ShouldNotBeNull().Status.ShouldBe(Api.ConversationStatus.AwaitingCustomer);
+    }
+
+    [Fact]
+    public async Task GivenGetMyConversation_WhenAdminHasReplied_ThenHideAdminIdentityAndDeliveryHistory()
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        var thread = await CreateAnsweredConversationAsync(token);
+        Authenticate(thread.Customer);
+
+        // Act
+        var mine = await ApiClient.GetMyConversationAsync(thread.Id, token);
+
+        // Assert
+        var answer = mine.Messages.ShouldNotBeNull().Last();
+        answer.FromSupport.ShouldBe(true);
+        answer.AdminId.ShouldBeNull();
+        mine.Notifications.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task GivenResolveAdminConversation_WhenVersionIsStale_ThenReturnConflict()
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        var original = await StartContactConversationAsync(token);
+        await ReplyAsAdminAsync(original, token);
+
+        // Act
         var stale = await Should.ThrowAsync<Api.ApiException>(() =>
-            ApiClient.ResolveAdminConversationAsync(id, new Api.ResolveRequest { Version = version }, token)
+            ApiClient.ResolveAdminConversationAsync(
+                original.Id,
+                new Api.ResolveRequest { Version = original.Version },
+                token
+            )
         );
 
-        Authenticate(customer);
-        var pending = await ApiClient.GetMyConversationAsync(id, token);
-        Authenticate(admin);
+        // Assert
+        stale.StatusCode.ShouldBe((int)HttpStatusCode.Conflict);
+    }
 
-        var closed = await ApiClient.ResolveAdminConversationAsync(
-            id,
-            new Api.ResolveRequest { Version = answered.Version.ShouldNotBeNull() },
-            token
-        );
+    [Fact]
+    public async Task GivenGetAdminConversations_WhenResolved_ThenIdentifyTheResolvingAdmin()
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        var thread = await CreateResolvedConversationAsync(token);
 
+        // Act
         var resolved = await ApiClient.GetAdminConversationsAsync(Api.ConversationStatus.Resolved, null, null, token);
 
-        Authenticate(customer);
+        // Assert
+        resolved.Items.ShouldNotBeNull().ShouldHaveSingleItem().ResolvedByAdminId.ShouldBe(thread.Admin.Id);
+    }
 
+    [Fact]
+    public async Task GivenSendMyConversationMessage_WhenConversationIsResolved_ThenReopenConversation()
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        var thread = await CreateResolvedConversationAsync(token);
+        Authenticate(thread.Customer);
+
+        // Act
         await ApiClient.SendMyConversationMessageAsync(
-            id,
-            new Api.SendConversationMessageRequest { Body = "More help", Version = closed.Version.ShouldNotBeNull() },
+            thread.Id,
+            new Api.SendConversationMessageRequest { Body = "More help", Version = thread.Version },
             token
         );
 
+        // Assert
         var mine = await ApiClient.ListMyConversationsAsync(null, null, token);
-        Authenticate(admin);
-        var reopened = await ApiClient.GetAdminConversationAsync(id, token);
+        var item = mine.Items.ShouldNotBeNull().ShouldHaveSingleItem();
+        item.Id.ShouldBe(thread.Id);
+        item.Status.ShouldBe(Api.ConversationStatus.Open);
+    }
+
+    [Fact]
+    public async Task GivenGetAdminConversation_WhenConversationIsReopened_ThenPreserveMessageHistory()
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        var thread = await CreateReopenedConversationAsync(token);
+
+        // Act
+        var reopened = await ApiClient.GetAdminConversationAsync(thread.Id, token);
+
+        // Assert
+        var history = reopened.Messages.ShouldNotBeNull().ToArray();
+        history.Select(entry => entry.Body).ShouldBe(["Question", "Answer", "More help"]);
+        history[1].AdminId.ShouldBe(thread.Admin.Id);
+        reopened.Notifications.ShouldNotBeNull().ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public async Task GivenGetAdminConversations_WhenConversationIsReopened_ThenClearResolutionDetails()
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        var thread = await CreateReopenedConversationAsync(token);
+
+        // Act
         var inbox = await ApiClient.GetAdminConversationsAsync(Api.ConversationStatus.Open, null, null, token);
 
         // Assert
-        answered.NotificationSent.ShouldBe(true);
-        var email = _emailSender.Messages.ShouldHaveSingleItem();
-        email.Recipient.ShouldBe(customer.Email);
-        email.TextBody.ShouldNotContain("Answer");
-        stale.StatusCode.ShouldBe((int)HttpStatusCode.Conflict);
-        pending.Conversation.ShouldNotBeNull().Status.ShouldBe(Api.ConversationStatus.AwaitingCustomer);
-        var answer = pending.Messages.ShouldNotBeNull().Last();
-        answer.FromSupport.ShouldBe(true);
-        answer.AdminId.ShouldBeNull();
-        resolved.Items.ShouldNotBeNull().ShouldHaveSingleItem().ResolvedByAdminId.ShouldBe(admin.Id);
-        mine.Items.ShouldNotBeNull().ShouldHaveSingleItem().Id.ShouldBe(id);
-        reopened.Conversation.ShouldNotBeNull().Status.ShouldBe(Api.ConversationStatus.Open);
-        var history = reopened.Messages.ShouldNotBeNull().ToArray();
-        history.Select(entry => entry.Body).ShouldBe(ExpectedHistory);
-        history[1].AdminId.ShouldBe(admin.Id);
         var preview = inbox.Items.ShouldNotBeNull().ShouldHaveSingleItem();
+        preview.Id.ShouldBe(thread.Id);
         preview.Body.ShouldBe("Question");
         preview.ResolvedByAdminId.ShouldBeNull();
         preview.ResolvedAtUtc.ShouldBeNull();
     }
 
-    [Fact]
-    public async Task GivenSendAdminConversationMessage_WhenEmailFails_ThenKeepTheMessageAndReportFailure()
+    private async Task<ThreadState> CreateResolvedConversationAsync(CancellationToken token)
     {
-        // Arrange
-        var token = TestContext.Current.CancellationToken;
-        var customer = await RegisterAndSignInAsync(false);
-        var admin = await RegisterAndSignInAsync(true);
-        Authenticate(customer);
-        var receipt = await ApiClient.StartContactConversationAsync(CreateRequest("Question"), token);
-        var id = receipt.Id.ShouldNotBeNull();
-        Authenticate(admin);
-        var thread = await ApiClient.GetAdminConversationAsync(id, token);
-        _emailSender.FailDelivery = true;
+        var thread = await CreateAnsweredConversationAsync(token);
 
-        // Act
-        var result = await ApiClient.SendAdminConversationMessageAsync(
-            id,
-            new Api.SendConversationMessageRequest { Body = "Answer", Version = thread.Version },
+        var resolved = await ApiClient.ResolveAdminConversationAsync(
+            thread.Id,
+            new Api.ResolveRequest { Version = thread.Version },
             token
         );
 
-        var saved = await ApiClient.GetAdminConversationAsync(id, token);
-
-        // Assert
-        result.NotificationSent.ShouldBe(false);
-        saved.Messages.ShouldNotBeNull().Last().Body.ShouldBe("Answer");
-        saved.Version.ShouldBe(result.Version.ShouldNotBeNull());
-    }
-
-    private static Api.StartConversationRequest CreateRequest(string body) =>
-        new()
+        return thread with
         {
-            Email = "contact@example.test",
-            Subject = " Need help ",
-            Body = body,
+            Version = resolved.Version.ShouldNotBeNull(),
         };
-
-    private void Authenticate(Account account)
-    {
-        TestClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", account.AccessToken);
     }
 
-    private async Task<Account> RegisterAndSignInAsync(bool admin)
+    private async Task<ThreadState> CreateReopenedConversationAsync(CancellationToken token)
     {
-        var token = TestContext.Current.CancellationToken;
-        var email = $"conversation-{Guid.NewGuid():N}@example.test";
-        const string password = "P@ssword12345";
+        var thread = await CreateResolvedConversationAsync(token);
+        Authenticate(thread.Customer);
 
-        var user = await ApiClient.RegisterUserAsync(
-            new Api.RegisterRequest
-            {
-                Email = email,
-                Password = password,
-                UserName = email,
-            },
+        var reply = await ApiClient.SendMyConversationMessageAsync(
+            thread.Id,
+            new Api.SendConversationMessageRequest { Body = "More help", Version = thread.Version },
             token
         );
 
-        var userId = user.Id.ShouldNotBeNull();
-
-        if (admin)
-        {
-            await SetupDbContextAsync(async db =>
-            {
-                var role = await db.Roles.SingleAsync(role => role.Name == AuthorizationPolicies.AdminRole, token);
-                db.UserRoles.Add(new IdentityUserRole<Guid> { UserId = userId, RoleId = role.Id });
-                await db.SaveChangesAsync(token);
-            });
-        }
-
-        // Identity writes bearer tokens at runtime. The generated login method returns no body.
-        using var login = await TestClient.PostAsJsonWithDefaultsAsync(
-            "/api/v1/auth/login",
-            new LoginRequest(email, password),
-            token
-        );
-
-        login.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var tokens = await ReadFromJsonAsync<BearerTokens>(login);
-        return new(userId, email, tokens.AccessToken);
+        Authenticate(thread.Admin);
+        return thread with { Version = reply.Version.ShouldNotBeNull() };
     }
-
-    private sealed record Account(Guid Id, string Email, string AccessToken);
-
-    private sealed record BearerTokens(string AccessToken);
 }

@@ -10,18 +10,21 @@ public sealed class SmtpEmailSender(IOptions<SmtpEmailOptions> options) : IEmail
     public async Task SendAsync(
         string recipient,
         string subject,
-        string textBody,
-        CancellationToken cancellationToken = default
+        string body,
+        bool isHtml,
+        CancellationToken cancellationToken
     )
     {
         var settings = options.Value;
+
         using var message = new MailMessage
         {
             From = new MailAddress(settings.FromAddress, settings.FromName),
             Subject = subject,
-            Body = textBody,
-            IsBodyHtml = false,
+            Body = body,
+            IsBodyHtml = isHtml,
         };
+
         message.To.Add(new MailAddress(recipient));
 
         using var client = new SmtpClient(settings.Host, settings.Port)

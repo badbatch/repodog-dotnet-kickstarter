@@ -31,3 +31,17 @@
 ## Git changes
 
 Do not create commits or push changes without explicit user approval.
+
+## Notifications and templates
+
+- Queue durable notifications through `INotificationService.QueueNotification` in the same scope and save as the business change. A queued notification does not confirm delivery. Keep short-lived secrets such as password reset tokens out of persistent notification data.
+- Keep email and system conversation subjects and bodies in the embedded Scriban templates. Pass typed models, escape dynamic HTML values and keep private conversation text out of email alerts.
+- Select delivery through the registered channel sender. Keep the processor and worker independent of feature-specific content.
+- Register `MockNotificationService` in the simulation host that actually handles the commands. Simulations must never queue real deliveries.
+- Update `.repodog-bootstrap.json` when adding, moving or renaming template resources, source files or tests. Check that project-name replacements still work in generated applications.
+
+## Integration tests
+
+- Keep each test focused on one behaviour, using Arrange, Act and Assert sections. Extract repeated setup into focused helpers.
+- Use the generated API client for supported operations. Regenerate it from the running API's OpenAPI document after contract changes.
+- In notification integration tests disable the hosted notification worker, inject a fake email sender and explicitly run the scoped processor. Avoid polling, sleeps and timing-dependent delivery assertions.

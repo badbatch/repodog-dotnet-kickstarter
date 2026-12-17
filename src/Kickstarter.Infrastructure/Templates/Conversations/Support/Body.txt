@@ -1,0 +1,3 @@
+{{ if first_name != null && first_name != "" }}Hi {{ first_name }}{{ else }}Hello{{ end }},
+
+The support team is following up on your request. Please reply here if you still need help.

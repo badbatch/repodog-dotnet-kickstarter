@@ -25,6 +25,7 @@
         <PackageVersion Include="Microsoft.OpenApi" Version="2.12.2" />
         <PackageVersion Include="RichardSzalay.MockHttp" Version="7.1.0" />
         <PackageVersion Include="Roslynator.Analyzers" Version="5.0.1" />
+        <PackageVersion Include="Scriban" Version="7.6.1" />
         <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
         <PackageVersion Include="Serilog.Settings.Configuration" Version="10.0.0" />
         <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.1" />

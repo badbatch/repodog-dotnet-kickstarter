@@ -65,13 +65,13 @@ public sealed class IntegrationTestHostBuilder(string dbConnectionString, ITestO
         return this;
     }
 
-    public async Task WithDbContextAsync(Func<ApplicationDbContext, Task> action)
+    public Task WithDbContextAsync(Func<ApplicationDbContext, Task> action) =>
+        WithServicesAsync(services => action(services.GetRequiredService<ApplicationDbContext>()));
+
+    public async Task WithServicesAsync(Func<IServiceProvider, Task> action)
     {
-        var factory = GetFactory();
-        var services = factory.Services;
-        await using var scope = services.CreateAsyncScope();
-        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        await action(context);
+        await using var scope = GetFactory().Services.CreateAsyncScope();
+        await action(scope.ServiceProvider);
     }
 
     public async Task<TResult> WithServicesAsync<TResult>(Func<IServiceProvider, Task<TResult>> action)

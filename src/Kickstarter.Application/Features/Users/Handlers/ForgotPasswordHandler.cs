@@ -1,5 +1,6 @@
 using Kickstarter.Application.Features.Users.Commands;
 using Kickstarter.Application.Results;
+using Kickstarter.Application.Templates;
 using Kickstarter.Application.Users;
 using MediatR;
 using Microsoft.Extensions.Options;
@@ -9,6 +10,7 @@ namespace Kickstarter.Application.Features.Users.Handlers;
 public sealed class ForgotPasswordHandler(
     IIdentityRepository identityRepository,
     IEmailSender emailSender,
+    ITemplateRenderer renderer,
     IOptions<AccountRecoveryOptions> options,
     ILogger<ForgotPasswordHandler> logger
 ) : IRequestHandler<ForgotPasswordCommand, ApplicationResult>
@@ -23,12 +25,8 @@ public sealed class ForgotPasswordHandler(
 
             try
             {
-                await emailSender.SendAsync(
-                    reset.Value.Email,
-                    "Reset your Kickstarter password",
-                    $"Use this link to reset your password. If you did not request a reset, you can ignore this email.\n\n{resetUrl}",
-                    cancellationToken
-                );
+                var email = renderer.RenderPasswordReset(new PasswordResetModel(resetUrl));
+                await emailSender.SendAsync(reset.Value.Email, email.Subject, email.Body, cancellationToken);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
@@ -43,10 +41,12 @@ public sealed class ForgotPasswordHandler(
     {
         var builder = new UriBuilder(configuredUrl);
         var query = new Dictionary<string, string> { ["email"] = email, ["token"] = token };
+
         builder.Query = string.Join(
             "&",
             query.Select(item => $"{Uri.EscapeDataString(item.Key)}={Uri.EscapeDataString(item.Value)}")
         );
+
         return builder.Uri.ToString();
     }
 }

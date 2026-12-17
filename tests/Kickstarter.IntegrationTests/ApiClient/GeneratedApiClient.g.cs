@@ -357,6 +357,112 @@ namespace Kickstarter.IntegrationTests.Api
 
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<NotificationAttemptResponse> RetryConversationNotificationAsync(System.Guid id, System.Guid deliveryId, int attempt)
+        {
+            return RetryConversationNotificationAsync(id, deliveryId, attempt, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<NotificationAttemptResponse> RetryConversationNotificationAsync(System.Guid id, System.Guid deliveryId, int attempt, System.Threading.CancellationToken cancellationToken)
+        {
+            if (id == null)
+                throw new System.ArgumentNullException("id");
+
+            if (deliveryId == null)
+                throw new System.ArgumentNullException("deliveryId");
+
+            if (attempt == null)
+                throw new System.ArgumentNullException("attempt");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Content = new System.Net.Http.StringContent(string.Empty, System.Text.Encoding.UTF8, "application/json");
+                    request_.Method = new System.Net.Http.HttpMethod("POST");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+
+                    // Operation Path: "api/v1/admin/conversations/{id}/notifications/{deliveryId}/{attempt}/retry"
+                    urlBuilder_.Append("api/v1/admin/conversations/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(id, System.Globalization.CultureInfo.InvariantCulture)));
+                    urlBuilder_.Append("/notifications/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(deliveryId, System.Globalization.CultureInfo.InvariantCulture)));
+                    urlBuilder_.Append('/');
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(attempt, System.Globalization.CultureInfo.InvariantCulture)));
+                    urlBuilder_.Append("/retry");
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ == 200)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<NotificationAttemptResponse>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            string responseText_ = ( response_.Content == null ) ? string.Empty : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new ApiException("Unauthorized", status_, responseText_, headers_, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            string responseText_ = ( response_.Content == null ) ? string.Empty : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new ApiException("Forbidden", status_, responseText_, headers_, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new ApiException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task<ConversationReceipt> ResolveAdminConversationAsync(System.Guid id, ResolveRequest? body)
         {
             return ResolveAdminConversationAsync(id, body, System.Threading.CancellationToken.None);
@@ -1801,6 +1907,9 @@ namespace Kickstarter.IntegrationTests.Api
         [System.Text.Json.Serialization.JsonPropertyName("adminId")]
         public System.Guid? AdminId { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("isSystem")]
+        public bool? IsSystem { get; set; } = default!;
+
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.7.1.0 (NJsonSchema v11.6.1.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -1812,6 +1921,9 @@ namespace Kickstarter.IntegrationTests.Api
 
         [System.Runtime.Serialization.EnumMember(Value = @"bugReport")]
         BugReport = 1,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"support")]
+        Support = 2,
 
     }
 
@@ -1837,8 +1949,8 @@ namespace Kickstarter.IntegrationTests.Api
         [System.Text.Json.Serialization.JsonPropertyName("version")]
         public System.Guid? Version { get; set; } = default!;
 
-        [System.Text.Json.Serialization.JsonPropertyName("notificationSent")]
-        public bool? NotificationSent { get; set; } = default!;
+        [System.Text.Json.Serialization.JsonPropertyName("notificationQueued")]
+        public bool? NotificationQueued { get; set; } = default!;
 
     }
 
@@ -1854,6 +1966,9 @@ namespace Kickstarter.IntegrationTests.Api
 
         [System.Text.Json.Serialization.JsonPropertyName("messages")]
         public System.Collections.Generic.ICollection<ConversationEntry>? Messages { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("notifications")]
+        public System.Collections.Generic.ICollection<NotificationAttemptResponse>? Notifications { get; set; } = default!;
 
     }
 
@@ -1967,6 +2082,30 @@ namespace Kickstarter.IntegrationTests.Api
 
         [System.Text.Json.Serialization.JsonPropertyName("password")]
         public string? Password { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.7.1.0 (NJsonSchema v11.6.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class NotificationAttemptResponse
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("deliveryId")]
+        public System.Guid? DeliveryId { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("attempt")]
+        public int? Attempt { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("status")]
+        public string? Status { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("requestedAtUtc")]
+        public System.DateTimeOffset? RequestedAtUtc { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("completedAtUtc")]
+        public System.DateTimeOffset? CompletedAtUtc { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("requestedByAdminId")]
+        public System.Guid? RequestedByAdminId { get; set; } = default!;
 
     }
 

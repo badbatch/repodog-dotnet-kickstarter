@@ -23,4 +23,8 @@
         <ProjectReference Include="..\Kickstarter.Application\Kickstarter.Application.csproj" />
         <ProjectReference Include="..\Kickstarter.Domain\Kickstarter.Domain.csproj" />
     </ItemGroup>
+    <ItemGroup>
+        <PackageReference Include="Scriban" />
+        <EmbeddedResource Include="Templates/**/*.txt;Templates/**/*.html" />
+    </ItemGroup>
 </Project>
