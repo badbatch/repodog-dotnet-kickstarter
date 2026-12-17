@@ -7,6 +7,8 @@ public interface IIdentityRepository
 {
     Task<IReadOnlyList<string>> CreateUserAsync(ApplicationUser user, string password);
 
+    void UpdateStampsForAccessChange(ApplicationUser user);
+
     Task<ClaimsPrincipal?> SignInAsync(string email, string password);
 
     Task<ClaimsPrincipal?> RefreshPrincipalAsync(string refreshToken);

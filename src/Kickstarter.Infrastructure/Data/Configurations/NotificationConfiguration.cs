@@ -9,7 +9,12 @@ public sealed class NotificationConfiguration : IEntityTypeConfiguration<Notific
     public void Configure(EntityTypeBuilder<Notification> builder)
     {
         builder.HasKey(item => item.Id);
-        builder.HasDiscriminator<string>("Type").HasValue<ConversationNotification>("Conversation");
+
+        builder
+            .HasDiscriminator<string>("Type")
+            .HasValue<ConversationNotification>("Conversation")
+            .HasValue<CustomerAccessNotification>("CustomerAccess");
+
         builder.HasIndex(item => new { item.DeliveryId, item.Attempt }).IsUnique();
         builder.Property(item => item.Template).HasConversion<string>().HasMaxLength(100);
         builder.Property(item => item.Channel).HasConversion<string>().HasMaxLength(20);

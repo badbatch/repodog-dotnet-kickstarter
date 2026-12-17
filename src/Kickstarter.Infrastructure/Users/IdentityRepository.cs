@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Kickstarter.Application.Users;
 using Kickstarter.Domain.Entities;
+using Kickstarter.Domain.Enums;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Identity;
@@ -21,11 +22,26 @@ public sealed class IdentityRepository(
         return result.Succeeded ? [] : result.Errors.Select(error => error.Description).ToArray();
     }
 
+    public void UpdateStampsForAccessChange(ApplicationUser user)
+    {
+        // Update the tracked user directly so Identity does not save before the audit and notification are staged.
+        user.ConcurrencyStamp = Guid.NewGuid().ToString();
+
+        if (user.AccessStatus == CustomerAccessStatus.Blocked)
+        {
+            user.SecurityStamp = Guid.NewGuid().ToString("N");
+        }
+    }
+
     public async Task<ClaimsPrincipal?> SignInAsync(string email, string password)
     {
         var user = await users.FindByEmailAsync(email);
 
-        if (user is null || !(await signInManager.CheckPasswordSignInAsync(user, password, true)).Succeeded)
+        if (
+            user is null
+            || user.AccessStatus == CustomerAccessStatus.Blocked
+            || !(await signInManager.CheckPasswordSignInAsync(user, password, true)).Succeeded
+        )
         {
             return null;
         }
@@ -42,6 +58,7 @@ public sealed class IdentityRepository(
             ticket?.Properties?.ExpiresUtc is not { } expiresUtc
             || timeProvider.GetUtcNow() >= expiresUtc
             || await signInManager.ValidateSecurityStampAsync(ticket.Principal) is not { } user
+            || user.AccessStatus == CustomerAccessStatus.Blocked
         )
         {
             return null;
@@ -62,6 +79,7 @@ public sealed class IdentityRepository(
     {
         cancellationToken.ThrowIfCancellationRequested();
         var user = await users.FindByEmailAsync(email);
+
         if (user is null || user.Email is null)
         {
             return null;
@@ -81,6 +99,7 @@ public sealed class IdentityRepository(
     {
         cancellationToken.ThrowIfCancellationRequested();
         var user = await users.FindByEmailAsync(email);
+
         if (user is null)
         {
             return ["The password reset request is invalid or expired."];

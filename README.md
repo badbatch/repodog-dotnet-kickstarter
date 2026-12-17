@@ -83,7 +83,7 @@ Keep cancellation asynchronous and propagate cancellation tokens where supported
 
 ## Authentication and account recovery
 
-The starter uses ASP.NET Core Identity backed by SQL Server, with unique email addresses and bearer authentication as the default scheme. Account confirmation is not required by the current configuration.
+The starter uses ASP.NET Core Identity backed by SQL Server, with unique email addresses and bearer authentication through the default account access handler. Account confirmation is not required by the current configuration.
 
 | Endpoint                            | Behavior                                                                                      |
 | ----------------------------------- | --------------------------------------------------------------------------------------------- |
@@ -96,7 +96,7 @@ The starter uses ASP.NET Core Identity backed by SQL Server, with unique email a
 
 Register and sign in separately. In Swagger, call login, copy the access token into the Bearer authorization control and try `/api/v1/users/me` or `/api/v1/example`. Other clients send `Authorization: Bearer <access-token>`. Identity's access/refresh tokens are opaque protected tokens, not JWTs.
 
-Token creation and validation use the Identity bearer handler; application handlers use `IIdentityRepository` to work with identities. Refresh validates the security stamp and builds a new principal. Roles in existing access tokens are snapshots: editing an account's role does not immediately revoke already-issued tokens. There is no separate bearer-token revocation endpoint. Preserve Data Protection keys when deployment instances must continue accepting the same protected tokens.
+Identity issues and validates bearer tokens. [AccountAccessAuthenticationHandler](src/Kickstarter.Api/Authorization/AccountAccessAuthenticationHandler.cs) delegates to Identity and checks the security stamp and account status against the database on each authenticated request. Refresh also checks both before issuing replacement tokens. Roles in existing access tokens are snapshots: editing an account's role does not immediately revoke already-issued tokens. There is no separate bearer-token revocation endpoint. Preserve Data Protection keys when deployment instances must continue accepting the same protected tokens.
 
 Password-reset tokens expire after one hour. In Compose, set `ACCOUNT_RECOVERY_PASSWORD_RESET_URL` in `.env` to your frontend reset page. The default is `http://localhost:3000/reset-password`. `AccountRecovery:PasswordResetUrl` controls the frontend link in the email. SMTP settings live under `Email`: host, port, TLS, credentials and sender identity. Local Compose captures emails in Mailpit. The API provides recovery endpoints and email delivery; implementing a reset-password page belongs to the consuming frontend.
 
@@ -114,6 +114,29 @@ Use `[Authorize]` for authentication and `[Authorize(Policy = AuthorizationPolic
 Registration accepts optional `firstName` and `lastName` fields. The API returns these fields on registration and in the current-user response.
 
 The startup bootstrapper ensures the `ExampleUser` role exists. When both `BootstrapUser:Email` and `BootstrapUser:Password` are configured, it creates the account if needed and assigns that role. Compose maps `BOOTSTRAP_USER_EMAIL` / `BOOTSTRAP_USER_PASSWORD` into those settings. Public registration never grants the role, and leaving both bootstrap values blank creates no example account.
+
+## Customer access
+
+The [admin controller](src/Kickstarter.Api/Controllers/AdminCustomerAccessController.cs) requires the `AdminAccess` policy. Sign in as an administrator and supply the bearer token on each request.
+
+1. Find the customer with `GET /api/v1/admin/users?search=alex&accessStatus=active&page=1&pageSize=25`. Search accepts email, username or account ID. Omit the status filter to include blocked accounts.
+2. Read `GET /api/v1/admin/users/{id}` for the latest access decision and `access.version`. The list omits internal reasons.
+3. Send a JSON body like the following to `POST /api/v1/admin/users/{id}/block`. Replace the example version with the value from step 2.
+
+```json
+{
+  "version": "97854e66-2c4c-45ae-89b2-420116f65cf5",
+  "reason": "Account holder requested a temporary block"
+}
+```
+
+Use `POST /api/v1/admin/users/{id}/restore` with the latest version and a new reason to restore access. Both operations require a nonblank reason of up to 1,000 characters. Changing your own access or another administrator’s access returns 403. Unknown accounts return 404. A stale version or repeated decision returns 409. Review the latest record before trying again.
+
+`GET /api/v1/admin/users/{id}/access-history?page=1&pageSize=25` returns changes newest first, including both statuses, the administrator ID, UTC timestamp and internal reason. Both paginated endpoints accept page sizes from 1 to 100.
+
+Blocking prevents sign-in and invalidates existing access and refresh tokens. Restoring access requires a fresh sign-in. Password recovery does not lift a block. Each change saves the account, history entry and queued notification together. The worker sends a [blocked](src/Kickstarter.Infrastructure/Templates/Emails/CustomerAccessBlocked) or [restored](src/Kickstarter.Infrastructure/Templates/Emails/CustomerAccessRestored) email without the private reason. The notification delivery ID matches the history entry ID.
+
+Existing databases need a schema update before deployment. Add `AspNetUsers.AccessStatus` (active is 0), a distinct `AspNetUsers.AccessVersion` GUID for each account, the status index and the `CustomerAccessChanges` table with its indexes and customer foreign key. Allow null `Notifications.ConversationId` for access emails and ensure the discriminator supports `CustomerAccess`. See the [EF configurations](src/Kickstarter.Infrastructure/Data/Configurations). Startup only creates the schema for an empty database.
 
 ## Feature management
 

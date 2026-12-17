@@ -117,11 +117,16 @@ builder
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
 
-builder.Services.Configure<AuthenticationOptions>(options =>
-{
-    options.DefaultAuthenticateScheme = IdentityConstants.BearerScheme;
-    options.DefaultChallengeScheme = IdentityConstants.BearerScheme;
-});
+builder
+    .Services.AddAuthentication(options =>
+    {
+        options.DefaultAuthenticateScheme = AccountAccessAuthenticationHandler.SchemeName;
+        options.DefaultChallengeScheme = IdentityConstants.BearerScheme;
+    })
+    .AddScheme<AuthenticationSchemeOptions, AccountAccessAuthenticationHandler>(
+        AccountAccessAuthenticationHandler.SchemeName,
+        _ => { }
+    );
 
 builder.Services.AddAuthorization(AuthorizationPolicies.Configure);
 builder.Services.AddScoped<CurrentUserResponseFactory>();
@@ -150,6 +155,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 builder.Services.AddScoped<IApplicationUnitOfWork, ApplicationUnitOfWork>();
 builder.Services.AddScoped<IConversationRepository, ConversationRepository>();
+builder.Services.AddScoped<ICustomerAccessRepository, CustomerAccessRepository>();
 builder.Services.AddScoped<IIdentityRepository, IdentityRepository>();
 builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 builder.Services.AddSingleton<ITemplateProvider, EmbeddedTemplateProvider>();

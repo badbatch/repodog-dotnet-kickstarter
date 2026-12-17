@@ -30,6 +30,11 @@
 
 - Declare each domain enum in its own file under the domain project’s `Enums/` directory, using the domain’s `Enums` namespace. Keep enum declarations out of entity files.
 
+## EF Core configuration
+
+- Call `base.OnModelCreating(builder)` first, then use `builder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly)` to discover entity configurations. Do not register them individually.
+- Keep `IEntityTypeConfiguration<T>` implementations in the infrastructure assembly with parameterless constructors and avoid relying on discovery order.
+
 ## Mapping conventions
 
 - Use `entity.ToResponse()` to create a response DTO from an entity.
