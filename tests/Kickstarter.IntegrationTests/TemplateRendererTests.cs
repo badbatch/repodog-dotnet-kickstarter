@@ -1,5 +1,5 @@
 using Kickstarter.Application.Templates;
-using Kickstarter.Domain.Entities;
+using Kickstarter.Domain.Enums;
 using Kickstarter.Infrastructure.Templates;
 using Shouldly;
 using Xunit;

@@ -1,5 +1,6 @@
 using Kickstarter.Application.Notifications;
 using Kickstarter.Domain.Entities;
+using Kickstarter.Domain.Enums;
 using Kickstarter.Infrastructure.Data;
 
 namespace Kickstarter.Infrastructure.Notifications;

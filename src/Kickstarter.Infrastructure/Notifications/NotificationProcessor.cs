@@ -1,4 +1,5 @@
 using Kickstarter.Domain.Entities;
+using Kickstarter.Domain.Enums;
 using Kickstarter.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;

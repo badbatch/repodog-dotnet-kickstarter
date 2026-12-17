@@ -2,6 +2,7 @@ using System.Net.Mail;
 using Kickstarter.Application.Templates;
 using Kickstarter.Application.Users;
 using Kickstarter.Domain.Entities;
+using Kickstarter.Domain.Enums;
 
 namespace Kickstarter.Infrastructure.Notifications;
 

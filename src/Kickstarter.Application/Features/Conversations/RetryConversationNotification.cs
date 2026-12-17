@@ -4,6 +4,7 @@ using Kickstarter.Application.Notifications;
 using Kickstarter.Application.Repositories;
 using Kickstarter.Application.Results;
 using Kickstarter.Domain.Entities;
+using Kickstarter.Domain.Enums;
 using MediatR;
 
 namespace Kickstarter.Application.Features.Conversations;

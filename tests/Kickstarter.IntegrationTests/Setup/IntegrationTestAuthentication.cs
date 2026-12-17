@@ -9,20 +9,23 @@ namespace Kickstarter.IntegrationTests.Setup;
 
 public static class IntegrationTestAuthentication
 {
-    public static IntegrationTestHostBuilder WithIntegrationTestAuthentication(this IntegrationTestHostBuilder builder)
+    extension(IntegrationTestHostBuilder builder)
     {
-        builder.WithConfigureServices(services =>
+        public IntegrationTestHostBuilder WithIntegrationTestAuthentication()
         {
-            services
-                .AddAuthentication(options =>
-                {
-                    options.DefaultAuthenticateScheme = "IntegrationTest";
-                    options.DefaultChallengeScheme = "IntegrationTest";
-                })
-                .AddScheme<AuthenticationSchemeOptions, IntegrationAuthHandler>("IntegrationTest", _ => { });
-        });
+            builder.WithConfigureServices(services =>
+            {
+                services
+                    .AddAuthentication(options =>
+                    {
+                        options.DefaultAuthenticateScheme = "IntegrationTest";
+                        options.DefaultChallengeScheme = "IntegrationTest";
+                    })
+                    .AddScheme<AuthenticationSchemeOptions, IntegrationAuthHandler>("IntegrationTest", _ => { });
+            });
 
-        return builder;
+            return builder;
+        }
     }
 
     private sealed class IntegrationAuthHandler(

@@ -22,6 +22,14 @@
 
 - Always annotate route parameters with `[FromRoute]` and query string parameters with `[FromQuery]` on controller actions, including optional parameters and parameters with validation attributes. Do not rely on implicit binding for either source.
 
+## Extension methods
+
+- Use C# extension blocks such as `extension(ApplicationUser user)` for all extension methods, including mappings, simulation code and test helpers. Group methods with the same receiver in one block. Avoid the legacy `this` parameter syntax.
+
+## Domain enums
+
+- Declare each domain enum in its own file under the domain project’s `Enums/` directory, using the domain’s `Enums` namespace. Keep enum declarations out of entity files.
+
 ## Mapping conventions
 
 - Use `entity.ToResponse()` to create a response DTO from an entity.

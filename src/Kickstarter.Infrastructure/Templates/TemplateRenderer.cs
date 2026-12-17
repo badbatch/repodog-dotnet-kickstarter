@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 using Kickstarter.Application.Templates;
-using Kickstarter.Domain.Entities;
+using Kickstarter.Domain.Enums;
 using Scriban;
 using Scriban.Runtime;
 

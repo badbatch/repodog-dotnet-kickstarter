@@ -1,24 +1,6 @@
+using Kickstarter.Domain.Enums;
+
 namespace Kickstarter.Domain.Entities;
-
-public enum NotificationTemplate
-{
-    NewSupportMessage,
-}
-
-public enum NotificationChannel
-{
-    Email,
-}
-
-public enum NotificationStatus
-{
-    Pending,
-    Sending,
-    Sent,
-    Failed,
-    Uncertain,
-    Simulated,
-}
 
 public abstract class Notification
 {
