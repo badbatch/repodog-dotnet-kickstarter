@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace Kickstarter.Domain.Entities;
 
-public class ApplicationUser : IdentityUser<Guid>
+public class ApplicationUser : IdentityUser<Guid>, IHasChangeHistory
 {
     public string? FirstName { get; set; }
 

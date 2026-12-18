@@ -115,6 +115,20 @@ Registration accepts optional `firstName` and `lastName` fields. The API returns
 
 The startup bootstrapper ensures the `ExampleUser` role exists. When both `BootstrapUser:Email` and `BootstrapUser:Password` are configured, it creates the account if needed and assigns that role. Compose maps `BOOTSTRAP_USER_EMAIL` / `BOOTSTRAP_USER_PASSWORD` into those settings. Public registration never grants the role, and leaving both bootstrap values blank creates no example account.
 
+## Entity change history
+
+The EF Core interceptor records one row in `EntityChangeHistory` per audited field. Rows written by the same `SaveChanges` share a `ChangeSetId`. Each row records the entity type, JSON key, operation, field name, before and after values as JSON, UTC timestamp, and the authenticated actor ID when available. An insert has no old side and a delete has no new side.
+
+Implement `IHasChangeHistory` on an entity and call `TrackChangeHistory()` on each permitted scalar property in its EF configuration. `ApplicationUser` tracks access status, first name, and last name. Only allowlist fields whose values are appropriate to retain in history.
+
+```csharp
+builder.Property(user => user.AccessStatus).TrackChangeHistory();
+```
+
+Use tracked entities loaded from the database for before values. Audited keys must be assigned before saving, as with client-generated GUIDs. History participates in the same transaction as the entity changes. Bulk SQL and EF operations such as `ExecuteUpdate` bypass `SaveChanges` and its interceptor.
+
+For an existing database, add the table and indexes defined in [EntityChangeHistoryConfiguration](src/Kickstarter.Infrastructure/Data/Configurations/EntityChangeHistoryConfiguration.cs) before running the updated API. Local startup creates the full schema for a fresh database.
+
 ## Customer access
 
 The [admin controller](src/Kickstarter.Api/Controllers/AdminCustomerAccessController.cs) requires the `AdminAccess` policy. Sign in as an administrator and supply the bearer token on each request.

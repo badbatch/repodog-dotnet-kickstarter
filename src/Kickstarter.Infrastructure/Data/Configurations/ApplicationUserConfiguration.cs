@@ -8,6 +8,9 @@ public sealed class ApplicationUserConfiguration : IEntityTypeConfiguration<Appl
 {
     public void Configure(EntityTypeBuilder<ApplicationUser> builder)
     {
+        builder.Property(user => user.AccessStatus).TrackChangeHistory();
+        builder.Property(user => user.FirstName).TrackChangeHistory();
+        builder.Property(user => user.LastName).TrackChangeHistory();
         builder.Property(user => user.AccessVersion).IsConcurrencyToken();
         builder.HasIndex(user => user.AccessStatus);
     }

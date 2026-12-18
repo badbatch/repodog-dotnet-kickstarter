@@ -145,12 +145,21 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.Configure<AccountRecoveryOptions>(
     builder.Configuration.GetSection(AccountRecoveryOptions.SectionName)
 );
+
 builder.Services.Configure<SmtpEmailOptions>(builder.Configuration.GetSection(SmtpEmailOptions.SectionName));
+
 builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
     options.TokenLifespan = TimeSpan.FromHours(1)
 );
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("ApplicationDb"))
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<EntityChangeHistoryInterceptor>();
+
+builder.Services.AddDbContext<ApplicationDbContext>(
+    (services, options) =>
+        options
+            .UseSqlServer(builder.Configuration.GetConnectionString("ApplicationDb"))
+            .AddInterceptors(services.GetRequiredService<EntityChangeHistoryInterceptor>())
 );
 
 builder.Services.AddScoped<IApplicationUnitOfWork, ApplicationUnitOfWork>();

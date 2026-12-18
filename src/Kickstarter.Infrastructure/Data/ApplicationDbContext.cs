@@ -8,6 +8,7 @@ namespace Kickstarter.Infrastructure.Data;
 public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
     : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options)
 {
+    public DbSet<EntityChangeHistory> EntityChangeHistory => Set<EntityChangeHistory>();
     public DbSet<CustomerAccessChange> CustomerAccessChanges => Set<CustomerAccessChange>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<Conversation> Conversations => Set<Conversation>();
