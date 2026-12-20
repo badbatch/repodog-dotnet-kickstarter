@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Asp.Versioning;
+using FluentValidation;
 using Kickstarter.Api.Authorization;
 using Kickstarter.Application.Contracts.Conversations;
 using Kickstarter.Application.Features.Conversations;
@@ -14,7 +15,10 @@ namespace Kickstarter.Api.Controllers;
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/admin/conversations")]
 [Authorize(Policy = AuthorizationPolicies.AdminAccess)]
-public sealed class AdminConversationsController(IMediator mediator) : ApiControllerBase
+public sealed class AdminConversationsController(
+    IMediator mediator,
+    IValidator<SendConversationMessageRequest> messageValidator
+) : ApiControllerBase
 {
     [HttpGet(Name = "getAdminConversations")]
     public async Task<Ok<ConversationPage<AdminConversationSummary>>> GetConversationsAsync(
@@ -40,12 +44,19 @@ public sealed class AdminConversationsController(IMediator mediator) : ApiContro
         [FromRoute] Guid id,
         SendConversationMessageRequest request,
         CancellationToken cancellationToken
-    ) =>
-        CurrentUserId is Guid adminId
+    )
+    {
+        if (await ValidateAsync(request, messageValidator, cancellationToken) is { } validationProblem)
+        {
+            return validationProblem;
+        }
+
+        return CurrentUserId is Guid adminId
             ? ToOkResult(
                 await mediator.Send(new SendConversationMessage(id, adminId, true, request), cancellationToken)
             )
             : TypedResults.Problem(statusCode: StatusCodes.Status401Unauthorized);
+    }
 
     [HttpPost("{id:guid}/notifications/{deliveryId:guid}/{attempt:int}/retry", Name = "retryConversationNotification")]
     public async Task<Results<Ok<NotificationAttemptResponse>, ProblemHttpResult>> RetryNotificationAsync(

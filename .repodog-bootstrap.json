@@ -94,6 +94,8 @@
     "src/Kickstarter.Application/Users/AccountRecoveryOptions.cs",
     "src/Kickstarter.Application/Users/IEmailSender.cs",
     "src/Kickstarter.Application/Users/IIdentityRepository.cs",
+    "src/Kickstarter.Application/Validation/Admin/ChangeCustomerAccessRequestValidator.cs",
+    "src/Kickstarter.Application/Validation/Conversations/SendConversationMessageRequestValidator.cs",
     "src/Kickstarter.Application/Validation/Conversations/StartConversationRequestValidator.cs",
     "src/Kickstarter.Application/Validation/Users/ForgotPasswordRequestValidator.cs",
     "src/Kickstarter.Application/Validation/Users/LoginRequestValidator.cs",

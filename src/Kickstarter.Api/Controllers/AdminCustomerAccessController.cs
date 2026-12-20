@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Asp.Versioning;
+using FluentValidation;
 using Kickstarter.Api.Authorization;
 using Kickstarter.Application.Contracts.Admin;
 using Kickstarter.Application.Features.CustomerAccess.Commands;
@@ -15,7 +16,10 @@ namespace Kickstarter.Api.Controllers;
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/admin/users")]
 [Authorize(Policy = AuthorizationPolicies.AdminAccess)]
-public sealed class AdminCustomerAccessController(IMediator mediator) : ApiControllerBase
+public sealed class AdminCustomerAccessController(
+    IMediator mediator,
+    IValidator<ChangeCustomerAccessRequest> accessValidator
+) : ApiControllerBase
 {
     [HttpGet(Name = "getAdminUsers")]
     public async Task<Results<Ok<AdminPage<AdminUserResponse>>, ProblemHttpResult>> GetUsersAsync(
@@ -43,20 +47,34 @@ public sealed class AdminCustomerAccessController(IMediator mediator) : ApiContr
         [FromRoute] Guid id,
         [FromBody] ChangeCustomerAccessRequest request,
         CancellationToken cancellationToken
-    ) =>
-        CurrentUserId is Guid adminId
+    )
+    {
+        if (await ValidateAsync(request, accessValidator, cancellationToken) is { } validationProblem)
+        {
+            return validationProblem;
+        }
+
+        return CurrentUserId is Guid adminId
             ? ToOkResult(await mediator.Send(new BlockCustomerAccessCommand(id, adminId, request), cancellationToken))
             : TypedResults.Problem(statusCode: StatusCodes.Status401Unauthorized);
+    }
 
     [HttpPost("{id:guid}/restore", Name = "restoreCustomerAccess")]
     public async Task<Results<Ok<CustomerAccessResponse>, ProblemHttpResult>> RestoreAsync(
         [FromRoute] Guid id,
         [FromBody] ChangeCustomerAccessRequest request,
         CancellationToken cancellationToken
-    ) =>
-        CurrentUserId is Guid adminId
+    )
+    {
+        if (await ValidateAsync(request, accessValidator, cancellationToken) is { } validationProblem)
+        {
+            return validationProblem;
+        }
+
+        return CurrentUserId is Guid adminId
             ? ToOkResult(await mediator.Send(new RestoreCustomerAccessCommand(id, adminId, request), cancellationToken))
             : TypedResults.Problem(statusCode: StatusCodes.Status401Unauthorized);
+    }
 
     [HttpGet("{id:guid}/access-history", Name = "getCustomerAccessHistory")]
     public async Task<Results<Ok<AdminPage<CustomerAccessChangeResponse>>, ProblemHttpResult>> GetHistoryAsync(

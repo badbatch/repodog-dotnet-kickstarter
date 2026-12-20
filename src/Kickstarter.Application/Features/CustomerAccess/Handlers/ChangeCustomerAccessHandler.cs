@@ -54,13 +54,6 @@ public sealed class ChangeCustomerAccessHandler(
         CancellationToken cancellationToken
     )
     {
-        if (request.Version == Guid.Empty || string.IsNullOrWhiteSpace(request.Reason) || request.Reason.Length > 1000)
-        {
-            return ApplicationResult<CustomerAccessResponse>.ValidationError(
-                "Provide the current access version and a reason of up to 1000 characters."
-            );
-        }
-
         var customer = await repository.GetCustomerForAccessChangeAsync(customerId, cancellationToken);
 
         if (customer is null)

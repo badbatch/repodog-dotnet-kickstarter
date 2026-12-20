@@ -1,9 +1,8 @@
-using System.ComponentModel.DataAnnotations;
 using Kickstarter.Domain.Enums;
 
 namespace Kickstarter.Application.Contracts.Admin;
 
-public sealed record ChangeCustomerAccessRequest([Required, StringLength(1000)] string Reason, Guid Version);
+public sealed record ChangeCustomerAccessRequest(string Reason, Guid Version);
 
 public sealed record CustomerAccessResponse(
     CustomerAccessStatus Status,

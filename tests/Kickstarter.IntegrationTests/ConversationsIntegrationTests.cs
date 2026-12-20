@@ -63,6 +63,37 @@ public sealed class ConversationsIntegrationTests(SqlServerFixture fixture, ITes
     }
 
     [Fact]
+    public async Task GivenSendConversationMessage_WhenBodyIsInvalid_ThenRejectCustomerAndAdminMessages()
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        var customer = await RegisterAndSignInAsync(false);
+        var admin = await RegisterAndSignInAsync(true);
+        var id = Guid.NewGuid();
+        var blank = new Api.SendConversationMessageRequest { Body = " ", Version = Guid.NewGuid() };
+        var tooLong = new Api.SendConversationMessageRequest { Body = new string('a', 4001), Version = Guid.NewGuid() };
+
+        // Act
+        Authenticate(customer);
+
+        var customerError = await Should.ThrowAsync<Api.ApiException>(() =>
+            ApiClient.SendMyConversationMessageAsync(id, blank, token)
+        );
+
+        Authenticate(admin);
+
+        var adminError = await Should.ThrowAsync<Api.ApiException>(() =>
+            ApiClient.SendAdminConversationMessageAsync(id, tooLong, token)
+        );
+
+        // Assert
+        customerError.StatusCode.ShouldBe((int)HttpStatusCode.BadRequest);
+        adminError.StatusCode.ShouldBe((int)HttpStatusCode.BadRequest);
+        customerError.Response.ShouldNotBeNull().ShouldContain("Body");
+        adminError.Response.ShouldNotBeNull().ShouldContain("Body");
+    }
+
+    [Fact]
     public async Task GivenConversations_WhenAnonymous_ThenReturnUnauthorized()
     {
         // Arrange

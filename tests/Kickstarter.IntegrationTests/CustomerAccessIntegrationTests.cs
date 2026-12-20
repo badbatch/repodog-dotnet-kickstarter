@@ -88,6 +88,26 @@ public sealed class CustomerAccessIntegrationTests(SqlServerFixture fixture, ITe
     }
 
     [Fact]
+    public async Task GivenRestoreCustomerAccess_WhenVersionIsEmptyAndReasonIsTooLong_ThenReturnBothErrors()
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        Authenticate(await RegisterAsync(true, token));
+        var request = Request(Guid.Empty, new string('a', 1001));
+
+        // Act
+        var error = await Should.ThrowAsync<Api.ApiException>(() =>
+            ApiClient.RestoreCustomerAccessAsync(Guid.NewGuid(), request, token)
+        );
+
+        // Assert
+        error.StatusCode.ShouldBe((int)HttpStatusCode.BadRequest);
+        var response = error.Response.ShouldNotBeNull();
+        response.ShouldContain("Version");
+        response.ShouldContain("Reason");
+    }
+
+    [Fact]
     public async Task GivenLoginUser_WhenBlocked_ThenRejectValidCredentials()
     {
         // Arrange

@@ -1,9 +1,8 @@
-using System.ComponentModel.DataAnnotations;
 using Kickstarter.Domain.Enums;
 
 namespace Kickstarter.Application.Contracts.Conversations;
 
-public sealed record SendConversationMessageRequest([Required, StringLength(4000)] string Body, Guid Version);
+public sealed record SendConversationMessageRequest(string Body, Guid Version);
 
 public sealed record ResolveRequest(Guid Version);
 

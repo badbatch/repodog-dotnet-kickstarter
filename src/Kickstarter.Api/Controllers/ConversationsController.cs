@@ -14,8 +14,11 @@ namespace Kickstarter.Api.Controllers;
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/conversations")]
 [Authorize]
-public sealed class ConversationsController(IMediator mediator, IValidator<StartConversationRequest> validator)
-    : ApiControllerBase
+public sealed class ConversationsController(
+    IMediator mediator,
+    IValidator<SendConversationMessageRequest> messageValidator,
+    IValidator<StartConversationRequest> validator
+) : ApiControllerBase
 {
     [HttpGet(Name = "listMyConversations")]
     public async Task<Results<Ok<ConversationPage<ConversationSummary>>, ProblemHttpResult>> ListAsync(
@@ -46,12 +49,19 @@ public sealed class ConversationsController(IMediator mediator, IValidator<Start
         [FromRoute] Guid id,
         SendConversationMessageRequest request,
         CancellationToken cancellationToken
-    ) =>
-        CurrentUserId is Guid userId
+    )
+    {
+        if (await ValidateAsync(request, messageValidator, cancellationToken) is { } validationProblem)
+        {
+            return validationProblem;
+        }
+
+        return CurrentUserId is Guid userId
             ? ToOkResult(
                 await mediator.Send(new SendConversationMessage(id, userId, false, request), cancellationToken)
             )
             : TypedResults.Problem(statusCode: StatusCodes.Status401Unauthorized);
+    }
 
     [HttpPost("contact", Name = "startContactConversation")]
     public Task<Results<Created<StartConversationReceipt>, ProblemHttpResult>> StartContactConversationAsync(
