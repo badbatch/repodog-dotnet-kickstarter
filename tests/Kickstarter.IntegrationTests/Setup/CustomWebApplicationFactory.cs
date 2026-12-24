@@ -21,6 +21,10 @@ public sealed class CustomWebApplicationFactory<TDbContext>(
     private const string RequestIdHeaderKey = "X-Request-Id";
     private const string CorrelationIdHeaderKey = "X-Correlation-Id";
 
+    /// <summary>
+    /// Called by the factory when starting the host. Sets the test database connection string
+    /// and applies configuration overrides before application startup.
+    /// </summary>
     protected override IHost CreateHost(IHostBuilder builder)
     {
         builder.ConfigureAppConfiguration(
@@ -37,6 +41,10 @@ public sealed class CustomWebApplicationFactory<TDbContext>(
         return base.CreateHost(builder);
     }
 
+    /// <summary>
+    /// Called during host setup to select the Development environment, apply test service registrations,
+    /// and direct application logs to the xUnit test output.
+    /// </summary>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
@@ -50,6 +58,10 @@ public sealed class CustomWebApplicationFactory<TDbContext>(
         });
     }
 
+    /// <summary>
+    /// Use for HTTP integration tests that need the standard timeout and request and correlation IDs.
+    /// IntegrationTestHostBuilder.Build uses this method.
+    /// </summary>
     public HttpClient CreateClientWithDefaults()
     {
         var client = CreateClient();

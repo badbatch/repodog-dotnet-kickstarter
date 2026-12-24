@@ -192,6 +192,10 @@
     "tests/Kickstarter.TestCommon/Fixtures/SqlServerFixture.cs",
     "tests/Kickstarter.TestCommon/Kickstarter.TestCommon.csproj",
     "tests/Kickstarter.TestCommon/TestTime.cs",
+    "tests/Simulation.UnitTests/Simulation.UnitTests.csproj",
+    "tests/Simulation.UnitTests/SimulationBuilderTests.cs",
+    "tests/Simulation.UnitTests/SimulationExecutorTests.cs",
+    "tests/Simulation.UnitTests/SimulationTimeProviderTests.cs",
     "validate.sh"
   ],
   "replacements": [

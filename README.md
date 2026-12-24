@@ -304,10 +304,11 @@ The response gives you `imageUrl` and `thumbnailUrl`. GET either path against th
 
 [Simulation](src/Simulation) runs typed journeys built from dependency-injected operations. Journeys can publish results for later journeys, use a seeded random source, and repeat with a zero-based attempt index. Use the manual clock when scenario operations need to advance business time.
 
-Run the [in-memory example](samples/Simulation.Example/Program.cs) or the database-free engine tests.
+Run the [in-memory example](samples/Simulation.Example/Program.cs), the isolated engine unit tests, or the database-free execution integration tests.
 
 ```sh
 dotnet run --project samples/Simulation.Example
+dotnet test tests/Simulation.UnitTests
 dotnet test tests/Kickstarter.IntegrationTests --filter FullyQualifiedName~SimulationExecutionTests
 ```
 

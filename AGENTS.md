@@ -53,6 +53,12 @@ Do not create commits or push changes without explicit user approval.
 - Register `MockNotificationService` in the simulation host that actually handles the commands. Simulations must never queue real deliveries.
 - Update `.repodog-bootstrap.json` when adding, moving or renaming template resources, source files or tests. Check that project-name replacements still work in generated applications.
 
+## Unit tests
+
+- Name a unit-test project after the source assembly with a `.UnitTests` suffix. Mirror the source folder structure and name each test class after the class it tests. For example, tests for `src/Simulation/SimulationBuilder.cs` belong in `tests/Simulation.UnitTests/SimulationBuilderTests.cs`.
+- Isolate the class under test with stubs, fakes or mocks for its collaborators. Reference the source project and keep the tests runnable without starting the application host or external services.
+- Keep tests that exercise real components together in the integration-test project, including in-memory tests of framework wiring and composition.
+
 ## Integration tests
 
 - Keep each test focused on one behaviour, using Arrange, Act and Assert sections. Extract repeated setup into focused helpers.

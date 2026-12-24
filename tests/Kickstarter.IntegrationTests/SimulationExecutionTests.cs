@@ -70,21 +70,6 @@ public sealed class SimulationExecutionTests
     }
 
     [Fact]
-    public void GivenSimulationTimeProvider_WhenTimeAdvances_ThenReturnTheNewTimeInUtc()
-    {
-        // Arrange
-        var start = new DateTimeOffset(2026, 7, 1, 10, 0, 0, TimeSpan.FromHours(1));
-        var clock = new SimulationTimeProvider(start);
-
-        // Act
-        clock.Advance(TimeSpan.FromHours(2));
-
-        // Assert
-        clock.GetUtcNow().ShouldBe(new DateTimeOffset(2026, 7, 1, 11, 0, 0, TimeSpan.Zero));
-        clock.GetUtcNow().Offset.ShouldBe(TimeSpan.Zero);
-    }
-
-    [Fact]
     public async Task GivenExecuteAsync_WhenResultsArePublished_ThenDependentJourneysReceiveTypedInputs()
     {
         // Arrange
@@ -147,34 +132,6 @@ public sealed class SimulationExecutionTests
         result.Failed.ShouldBe(3);
         result.Journeys[^1].Error.ShouldNotBeNull().ShouldContain("No successful journey published Int32");
         result.Journeys[^1].Operations.ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void GivenBuild_WhenInputHasNoPrecedingPublisher_ThenPlanIsRejected()
-    {
-        // Arrange
-        var builder = new SimulationBuilder("Invalid").Run<ConsumeJourney, int, string>(1);
-
-        // Act / Assert
-        Should.Throw<InvalidOperationException>(() => builder.Build());
-    }
-
-    [Fact]
-    public async Task GivenExecuteAsync_WhenCancellationIsRequested_ThenCancellationPropagates()
-    {
-        // Arrange
-        await using var provider = new ServiceCollection().BuildServiceProvider();
-        var plan = new SimulationBuilder("Cancelled").Run<GenerateJourney, Unit, int>(1).Build();
-        using var cancellation = new CancellationTokenSource();
-        cancellation.Cancel();
-
-        // Act / Assert
-        await Should.ThrowAsync<OperationCanceledException>(() =>
-            new SimulationExecutor(provider.GetRequiredService<IServiceScopeFactory>()).ExecuteAsync(
-                plan,
-                cancellation.Token
-            )
-        );
     }
 
     [Fact]
